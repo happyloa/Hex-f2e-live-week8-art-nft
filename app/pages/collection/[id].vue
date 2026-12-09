@@ -165,7 +165,7 @@ function changeSort(event: Event) {
       <div
         class="collection-toolbar my-5 flex items-center justify-between gap-3"
       >
-        <p role="status" class="text-sm lg:sr-only">
+        <p role="status" class="text-sm max-md:sr-only lg:sr-only">
           {{ results.length }} 件作品
         </p>
         <label>
@@ -198,7 +198,11 @@ function changeSort(event: Event) {
       type="button"
       @click="openFilters"
     >
-      <SlidersHorizontal :size="17" aria-hidden="true" />篩選條件
+      <SlidersHorizontal
+        :size="17"
+        class="hidden md:block"
+        aria-hidden="true"
+      />篩選條件
       <span v-if="activeCount" class="font-display text-xl">{{
         activeCount
       }}</span>
@@ -239,6 +243,64 @@ function changeSort(event: Event) {
 </template>
 
 <style scoped>
+@media (max-width: 767px) {
+  .collection-header {
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+  .collection-artist {
+    display: flex;
+    width: fit-content;
+    gap: 16px;
+    font-size: 16px;
+  }
+  .collection-intro h1 {
+    margin-top: 4px;
+    font-size: 32px;
+    line-height: 48px;
+  }
+  .collection-description {
+    margin-top: 6px;
+    line-height: 24px;
+  }
+  .collection-stats {
+    margin-top: 16px;
+    background: white;
+    text-align: left;
+  }
+  .collection-stats > div {
+    min-width: 0;
+    min-height: 75px;
+    align-content: start;
+    padding: 4px 7px;
+  }
+  .collection-stats dt {
+    font-weight: 400;
+  }
+  .collection-toolbar {
+    justify-content: flex-end;
+    margin-block: 40px 24px;
+  }
+  .collection-toolbar select {
+    width: 156px;
+    min-height: 40px;
+  }
+  .collection-gallery.art-gallery {
+    --gap: 24px;
+    row-gap: 16px;
+  }
+  .collection-gallery.is-masonry :deep(.gallery-item) {
+    margin-bottom: 16px;
+  }
+  .mobile-filter {
+    min-width: 171px;
+    min-height: 40px;
+    justify-content: center;
+    padding-block: 4px;
+  }
+}
+
 @media (min-width: 1024px) {
   .collection-layout {
     display: grid;
