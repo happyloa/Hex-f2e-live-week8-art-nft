@@ -6,7 +6,7 @@
 
 ## 本機執行
 
-需要 Node.js 24 以上。
+建議使用 `.node-version` 指定的 Node.js。專案支援 Node.js 24.15.0 起的 24.x，以及 Node.js 26 以上。
 
 ```sh
 npm ci

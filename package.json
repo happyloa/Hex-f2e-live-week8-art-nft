@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=24"
+    "node": "^24.15.0 || >=26.0.0"
   },
   "scripts": {
     "dev": "nuxt dev",
@@ -31,11 +31,14 @@
     "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3",
     "vue-tsc": "^3.2.0",
-    "wrangler": "^4.166.0"
+    "wrangler": "^4.172.1"
   },
   "overrides": {
     "readdir-glob": {
       "minimatch": "^11.0.9"
+    },
+    "@mapbox/node-pre-gyp": {
+      "tar": "^8.1.5"
     }
   }
 }
