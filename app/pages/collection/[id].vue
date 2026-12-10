@@ -39,6 +39,8 @@ const applied = computed(filtersFromUrl);
 const draft = ref(filtersFromUrl());
 const filterOpen = ref(false);
 const filterError = ref("");
+const showAll = ref(false);
+const designPageSize = 6;
 const activeCount = computed(
   () => Object.values(filterQuery(applied.value)).filter(Boolean).length,
 );
@@ -70,6 +72,15 @@ const results = computed(() => {
     return items.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
   }
   return items;
+});
+const visibleResults = computed(() =>
+  showBirdTraits && !showAll.value
+    ? results.value.slice(0, designPageSize)
+    : results.value,
+);
+
+watch(results, () => {
+  showAll.value = false;
 });
 
 watch(applied, () => {
@@ -179,7 +190,8 @@ function changeSort(event: Event) {
       </div>
       <ArtGallery
         v-if="results.length"
-        :items="results"
+        id="collection-results"
+        :items="visibleResults"
         :columns="3"
         class="collection-gallery"
         :price-currency="
@@ -190,6 +202,24 @@ function changeSort(event: Event) {
         <p class="mb-4">沒有符合篩選條件的作品。</p>
         <button type="button" class="more" @click="resetFilters">
           清除條件
+        </button>
+      </div>
+      <div
+        v-if="showBirdTraits && results.length > designPageSize"
+        class="mt-5 text-center"
+      >
+        <button
+          type="button"
+          class="more"
+          aria-controls="collection-results"
+          :aria-expanded="showAll"
+          @click="showAll = !showAll"
+        >
+          {{
+            showAll
+              ? "收合其他作品"
+              : `顯示其餘 ${results.length - designPageSize} 件作品`
+          }}
         </button>
       </div>
     </div>
