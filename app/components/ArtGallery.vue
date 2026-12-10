@@ -9,8 +9,9 @@ const props = withDefaults(
     columns?: 3 | 4;
     priceCurrency?: PriceCurrency;
     mobileCovers?: readonly string[];
+    limitMobileCovers?: boolean;
   }>(),
-  { columns: 4 },
+  { columns: 4, limitMobileCovers: true },
 );
 const grid = ref<HTMLElement>();
 let layout: Masonry | undefined;
@@ -77,7 +78,8 @@ onBeforeUnmount(() => {
       :key="artwork.id"
       class="gallery-item"
       :class="{
-        'hidden md:block': mobileCovers && index >= mobileCovers.length,
+        'hidden md:block':
+          limitMobileCovers && mobileCovers && index >= mobileCovers.length,
       }"
       @load.capture="relayout"
     >

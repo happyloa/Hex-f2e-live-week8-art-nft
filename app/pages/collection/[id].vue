@@ -40,7 +40,34 @@ const draft = ref(filtersFromUrl());
 const filterOpen = ref(false);
 const filterError = ref("");
 const showAll = ref(false);
-const designPageSize = 6;
+const pageSize = ref(6);
+const birdMobileCovers = [
+  "140 / 139",
+  "140 / 151",
+  "140 / 93",
+  "140 / 173",
+  "140 / 192",
+  "140 / 99",
+  "140 / 139",
+  "140 / 185",
+];
+let mobileViewport: MediaQueryList | undefined;
+
+function updatePageSize(viewport: MediaQueryList | MediaQueryListEvent) {
+  pageSize.value = viewport.matches ? birdMobileCovers.length : 6;
+}
+
+onMounted(() => {
+  if (!showBirdTraits) return;
+  mobileViewport = window.matchMedia("(max-width: 767px)");
+  updatePageSize(mobileViewport);
+  mobileViewport.addEventListener("change", updatePageSize);
+});
+
+onBeforeUnmount(() => {
+  mobileViewport?.removeEventListener("change", updatePageSize);
+});
+
 const activeCount = computed(
   () => Object.values(filterQuery(applied.value)).filter(Boolean).length,
 );
@@ -75,8 +102,16 @@ const results = computed(() => {
 });
 const visibleResults = computed(() =>
   showBirdTraits && !showAll.value
-    ? results.value.slice(0, designPageSize)
+    ? results.value.slice(0, pageSize.value)
     : results.value,
+);
+const canExpand = computed(
+  () => showBirdTraits && results.value.length > pageSize.value,
+);
+const mobileCovers = computed(() =>
+  showBirdTraits && !activeCount.value && sort.value === "latest"
+    ? birdMobileCovers
+    : undefined,
 );
 
 watch(results, () => {
@@ -119,7 +154,10 @@ function changeSort(event: Event) {
 </script>
 
 <template>
-  <div class="site-shell page-space collection-layout">
+  <div
+    class="site-shell page-space collection-layout"
+    :class="{ 'has-expand-button': canExpand }"
+  >
     <aside class="hidden self-start lg:block" aria-label="系列作品篩選">
       <form class="panel" @submit.prevent="applyFilters">
         <CollectionFilters v-model="draft" :show-bird-traits="showBirdTraits" />
@@ -194,6 +232,8 @@ function changeSort(event: Event) {
         :items="visibleResults"
         :columns="3"
         class="collection-gallery"
+        :mobile-covers="mobileCovers"
+        :limit-mobile-covers="false"
         :price-currency="
           applied.currency === 'BNB' ? applied.currency : undefined
         "
@@ -204,13 +244,10 @@ function changeSort(event: Event) {
           清除條件
         </button>
       </div>
-      <div
-        v-if="showBirdTraits && results.length > designPageSize"
-        class="mt-5 text-center"
-      >
+      <div v-if="canExpand" class="mt-1 text-center md:mt-5 lg:mt-3">
         <button
           type="button"
-          class="more"
+          class="more max-md:min-h-8"
           aria-controls="collection-results"
           :aria-expanded="showAll"
           @click="showAll = !showAll"
@@ -218,7 +255,7 @@ function changeSort(event: Event) {
           {{
             showAll
               ? "收合其他作品"
-              : `顯示其餘 ${results.length - designPageSize} 件作品`
+              : `顯示其餘 ${results.length - pageSize} 件作品`
           }}
         </button>
       </div>
@@ -274,6 +311,9 @@ function changeSort(event: Event) {
 
 <style scoped>
 @media (max-width: 767px) {
+  .collection-layout.has-expand-button {
+    padding-bottom: 4px;
+  }
   .collection-header {
     padding: 0;
     border: 0;
@@ -320,8 +360,13 @@ function changeSort(event: Event) {
     --gap: 24px;
     row-gap: 16px;
   }
-  .collection-gallery.is-masonry :deep(.gallery-item) {
+  .collection-gallery.is-masonry:not(.mobile-covers) :deep(.gallery-item) {
     margin-bottom: 16px;
+  }
+  .collection-gallery.mobile-covers :deep(.art-label h3) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .mobile-filter {
     min-width: 171px;
@@ -394,7 +439,13 @@ function changeSort(event: Event) {
   }
   .collection-gallery.is-masonry :deep(.gallery-item) {
     margin-bottom: 0;
-    padding-bottom: 47px;
+    padding-bottom: var(--collection-row-gap);
+  }
+  .collection-gallery.is-masonry {
+    --collection-row-gap: 47px;
+  }
+  .has-expand-button .collection-gallery.is-masonry {
+    margin-bottom: calc(-1 * var(--collection-row-gap));
   }
   .collection-gallery :deep(.art-hover) {
     gap: 16px;
