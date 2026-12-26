@@ -12,16 +12,21 @@ export function useWallet() {
   );
   // 清掉錯誤時錯誤頁會一起卸載，要同步重設，回到錯誤頁時視窗才不會自己打開。
   watch(error, () => (openOnError.value = false), { flush: "sync" });
+  // 連按兩次關閉時只退回一次。
+  let closing = false;
+  watch(isWalletOpen, () => (closing = false));
+
+  function pageWith(wallet: string | undefined) {
+    const { path, query, hash } = route;
+    return { path, query: { ...query, wallet }, hash };
+  }
 
   async function openWallet() {
     if (error.value) {
       openOnError.value = true;
       return;
     }
-    await router.push({
-      query: { ...route.query, wallet: "1" },
-      hash: route.hash,
-    });
+    await router.push(pageWith("1"));
   }
 
   async function closeWallet() {
@@ -29,10 +34,13 @@ export function useWallet() {
       openOnError.value = false;
       return;
     }
-    await router.replace({
-      query: { ...route.query, wallet: undefined },
-      hash: route.hash,
-    });
+    if (closing || !isWalletOpen.value) return;
+    closing = true;
+    const page = pageWith(undefined);
+    // 從網站內打開時退回上一筆紀錄，才不會留下兩筆相同的網址；直接開啟錢包網址時沒有上一筆可退。
+    if (window.history.state?.back === router.resolve(page).fullPath)
+      router.back();
+    else await router.replace(page);
   }
 
   function connectWallet(provider: string | null) {

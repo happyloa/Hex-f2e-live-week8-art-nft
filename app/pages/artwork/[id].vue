@@ -34,16 +34,18 @@ const dateTime = new Intl.DateTimeFormat("zh-TW", {
   dateStyle: "short",
   timeStyle: "short",
 });
-// 連結錢包後，上一筆瀏覽紀錄是同一個網址，返回時頁面不會更換，要自己關閉視窗。
+// 前往錢包網址的瀏覽紀錄時頁面不會更換，要自己關閉出價視窗。
 onBeforeRouteUpdate(() => {
   bidOpen.value = false;
 });
 const onAuction = artwork.status === "拍賣中";
-const offers = [
-  { id: "offer-1", price: 0.044, term: "3個月後", avatar: "artist03" },
-  { id: "offer-2", price: 0.054, term: "1個月後", avatar: "user02" },
-  { id: "offer-3", price: 0.044, term: "2週後", avatar: "user03" },
-];
+const offers = onAuction
+  ? [
+      { id: "offer-1", price: 0.044, term: "3個月後", avatar: "artist03" },
+      { id: "offer-2", price: 0.054, term: "1個月後", avatar: "user02" },
+      { id: "offer-3", price: 0.044, term: "2週後", avatar: "user03" },
+    ]
+  : [];
 const allOffers = computed(() => [
   ...bids.value.map((bid) => ({
     id: bid.id,
@@ -72,7 +74,7 @@ const info = [
 const history = [
   { event: "上架", artist: getArtist("antony-wu")!, time: "14小時前" },
   { event: "出價", artist: getArtist("michael")!, time: "2天前" },
-];
+].filter(({ event }) => onAuction || event !== "出價");
 // 同系列優先，再補其他作品；七件在桌機與手機都是四個分頁點。
 const related = [
   ...new Set([
@@ -203,7 +205,8 @@ function submitBid() {
       </div>
       <div class="details-column">
         <AppDisclosure title="出價" open class="panel offers">
-          <div class="table-space">
+          <p v-if="!onAuction" class="closed">這件作品僅供展示，不開放出價。</p>
+          <div v-else class="table-space">
             <table>
               <caption class="sr-only">
                 示範出價紀錄
@@ -282,7 +285,12 @@ function submitBid() {
       <RelatedCarousel :items="related" />
     </section>
 
-    <AppDialog :open="bidOpen" title="示範出價" @close="bidOpen = false">
+    <AppDialog
+      v-if="onAuction"
+      :open="bidOpen"
+      title="示範出價"
+      @close="bidOpen = false"
+    >
       <form
         class="flex flex-1 flex-col px-3 py-6 md:px-4"
         @submit.prevent="submitBid"
@@ -294,10 +302,17 @@ function submitBid() {
             class="choice px-3"
             type="number"
             min="0.001"
+            max="100000"
             step="0.001"
             required
+            autofocus
+            aria-describedby="bid-hint"
           />
         </label>
+        <p id="bid-hint" class="mt-2 text-sm">
+          目前最高出價 {{ formatNumber(highestBid.price) }}
+          ETH。示範出價只會存在這個瀏覽器，不會扣款。
+        </p>
         <button class="action mt-6 w-full" type="submit">確認示範出價</button>
       </form>
     </AppDialog>
@@ -358,6 +373,10 @@ function submitBid() {
   border-top: 1px solid;
   padding: 23px 15px 15px;
 }
+.closed {
+  border-top: 1px solid;
+  padding: 23px 15px;
+}
 table {
   width: 100%;
   table-layout: fixed;
@@ -407,8 +426,9 @@ tbody tr:not(:last-child) {
   .facts {
     padding: 15px 23px 23px;
   }
-  .table-space {
-    padding: 23px 23px 23px;
+  .table-space,
+  .closed {
+    padding: 23px;
   }
   .offers :is(th, td) {
     padding-left: 16px;

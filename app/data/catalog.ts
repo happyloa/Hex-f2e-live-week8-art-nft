@@ -43,32 +43,32 @@ export const artists = [
     id: "yui",
     name: "Yui",
     image: "art05",
-    bio: "",
-    address: "",
+    bio: "以灰階光影呈現雕像與靜物，留意光線落在輪廓上的變化。",
+    address: "0x5be217…90cd",
     stats: null,
   },
   {
     id: "bug-lin",
     name: "Bug Lin",
     image: "art06",
-    bio: "",
-    address: "",
+    bio: "喜歡夏天與植物，用俐落的色塊畫下樹葉和陽光。",
+    address: "0x41fa8c…e25b",
     stats: null,
   },
   {
     id: "wei-jj",
     name: "Wei JJ",
     image: "art07",
-    bio: "",
-    address: "",
+    bio: "把釣到的魚一條一條畫下來，記錄魚鱗的顏色與花紋。",
+    address: "0xb7093d…5f14",
     stats: null,
   },
   {
     id: "even-lai",
     name: "Even Lai",
     image: "art08",
-    bio: "",
-    address: "",
+    bio: "用水彩畫貓，以鮮明的色彩捕捉每一隻貓的神情。",
+    address: "0xe62c50…a8d9",
     stats: null,
   },
 ] as const;
@@ -120,7 +120,7 @@ export const collections: Collection[] = [
     description:
       "海洋的奧秘向我們揭示了深不可測的一面，它的深度一直吸引著我們。",
     stats: ["2.1 k", "1.2 k", "0.5", "1.5 k"],
-    covers: ["ocean-wave", "blue-beer-sea", "soft-cells", "cell-trooper"],
+    covers: ["ocean-wave", "soft-cells"],
   },
   {
     id: "gaze",
@@ -149,12 +149,7 @@ export const collections: Collection[] = [
     artist: "zoe-jiang",
     description: "以色彩與人物姿態記錄散步時遇見的街景。",
     stats: ["830", "422", "0.7", "718"],
-    covers: [
-      "woman-on-a-walk",
-      "ten-more-minutes",
-      "do-i-look-good",
-      "sleeping-in",
-    ],
+    covers: ["woman-on-a-walk", "ten-more-minutes", "garden-bedroom"],
   },
 ];
 

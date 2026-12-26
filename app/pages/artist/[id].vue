@@ -20,7 +20,10 @@ if (!artist)
     fatal: true,
   });
 
-useHead({ title: artist.name });
+useHead({
+  title: artist.name,
+  meta: [{ name: "description", content: artist.bio }],
+});
 const showCollection = computed(
   () => queryText(route.query.tab) === "collection",
 );
@@ -85,13 +88,10 @@ const collected =
               <AppIcon v-for="icon in socialIcons" :key="icon" :name="icon" />
             </div>
           </div>
-          <p
-            v-if="artist.address"
-            class="mt-2 font-display text-base/4.25 md:mt-4"
-          >
+          <p class="mt-2 font-display text-base/4.25 md:mt-4">
             {{ artist.address }}
           </p>
-          <p v-if="artist.bio" class="mt-[25px]">{{ artist.bio }}</p>
+          <p class="mt-[25px]">{{ artist.bio }}</p>
         </div>
       </div>
       <dl v-if="artist.stats" class="panel stats">
@@ -147,7 +147,8 @@ const collected =
             <ArtPicture
               :name="work.image"
               class="absolute inset-0 size-full object-cover"
-              sizes="(min-width: 768px) 23vw, 88vw"
+              :class="{ 'object-[50%_20%]': item.works.length < 4 }"
+              :sizes="`(min-width: 768px) ${Math.ceil(92 / item.works.length)}vw, 88vw`"
             />
           </NuxtLink>
         </div>
@@ -202,6 +203,7 @@ const collected =
   border-bottom-color: var(--color-ink);
   padding: 15px;
   color: var(--color-muted);
+  white-space: nowrap;
   transition: color 300ms ease-out;
 }
 .tab.active {
@@ -215,7 +217,6 @@ const collected =
   position: relative;
   isolation: isolate;
   display: grid;
-  justify-items: center;
   gap: 24px;
   padding: 32px 16px;
 }
@@ -232,9 +233,6 @@ const collected =
       24px 24px no-repeat border-box,
     white;
   content: "";
-}
-.series-art {
-  width: 100%;
 }
 .series-frame {
   position: relative;
@@ -255,6 +253,7 @@ const collected =
   border-color: var(--color-accent);
 }
 .series-more {
+  justify-self: center;
   margin-top: -8px;
 }
 @media (min-width: 768px) {
@@ -273,20 +272,22 @@ const collected =
     bottom: 48px;
   }
   .series-copy {
-    justify-self: start;
     max-width: 856px;
   }
+  /* 不論幾件作品都填滿同一列，高度與設計稿的四件相同 */
   .series-art {
     display: grid;
+    aspect-ratio: 1076 / 270;
     gap: 8px;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
     grid-column: 1 / -1;
     grid-row: 2;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
   .series-frame,
   .series-frame:not(:first-child) {
     display: block;
-    aspect-ratio: 263 / 270;
+    aspect-ratio: auto;
   }
   .series-more {
     margin-top: 0;

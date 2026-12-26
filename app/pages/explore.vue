@@ -12,9 +12,17 @@ import {
   queryText,
 } from "~/data/catalog";
 
-useHead({ title: "探索" });
 const route = useRoute();
 const query = computed(() => queryText(route.query.q).trim());
+useHead({
+  title: () => (query.value ? `搜尋「${query.value}」` : "探索"),
+  meta: [
+    {
+      name: "description",
+      content: "瀏覽 ART NFT 的藝術品，或用作品名稱、藝術家名稱搜尋。",
+    },
+  ],
+});
 const results = computed(() => {
   if (!query.value) return exploreIds.map((id) => getArtwork(id)!);
   return artworks.filter((item) =>
@@ -39,7 +47,9 @@ const matchingCollections = computed(() =>
   <div class="site-shell page-space">
     <h1 v-if="!query" class="sr-only">探索藝術品</h1>
     <template v-else>
-      <h1 class="text-2xl font-bold md:text-4xl">搜尋「{{ query }}」</h1>
+      <h1 class="text-2xl font-bold wrap-anywhere md:text-4xl">
+        搜尋「{{ query }}」
+      </h1>
       <nav
         v-if="matchingArtists.length || matchingCollections.length"
         aria-label="符合的藝術家與系列"

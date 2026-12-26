@@ -20,7 +20,10 @@ if (!collection)
   });
 
 const artist = getArtist(collection.artist)!;
-useHead({ title: collection.name });
+useHead({
+  title: collection.name,
+  meta: [{ name: "description", content: collection.description }],
+});
 const all = artworks.filter((item) => item.collection === collection.id);
 const showTraits = all.some((item) => item.traits);
 const stats = ["項目", "擁有者", "底價", "總額"].map((label, index) => ({
@@ -43,6 +46,8 @@ const filterError = ref("");
 let submitted = "";
 const showAll = ref(false);
 const resultCount = ref<HTMLElement>();
+const showAllRow = ref<HTMLElement>();
+const filterDocked = ref(false);
 
 const activeCount = computed(
   () => Object.values(filterQuery(applied.value)).filter(Boolean).length,
@@ -79,6 +84,17 @@ function resetDraft() {
   draft.value = readFilters(route.query);
   filterError.value = "";
 }
+
+// 捲到「顯示全部作品」時，篩選按鈕改停在它旁邊，不遮住頁尾文字。
+watch(showAllRow, (row, _, onCleanup) => {
+  filterDocked.value = false;
+  if (!row) return;
+  const observer = new IntersectionObserver((entries) => {
+    filterDocked.value = entries.at(-1)!.isIntersecting;
+  });
+  observer.observe(row);
+  onCleanup(() => observer.disconnect());
+});
 
 // 篩選視窗只在小螢幕出現。
 onBreakpoint(1024, () => {
@@ -208,6 +224,7 @@ function changeSort(event: Event) {
       </div>
       <div
         v-if="hasMore.desktop"
+        ref="showAllRow"
         class="show-all"
         :class="{ 'max-md:hidden': !hasMore.mobile }"
       >
@@ -222,7 +239,19 @@ function changeSort(event: Event) {
         </button>
       </div>
     </div>
-    <button class="filter-trigger" type="button" @click="openFilters">
+    <!-- 作品少時停在頁尾上方，不遮住頁尾文字 -->
+    <button
+      class="filter-trigger"
+      :class="[
+        hasMore.mobile
+          ? 'max-md:fixed'
+          : 'max-md:sticky max-md:mt-6 max-md:-mb-4',
+        hasMore.desktop ? 'md:fixed' : 'md:sticky md:mt-6 md:-mb-4',
+        { docked: filterDocked },
+      ]"
+      type="button"
+      @click="openFilters"
+    >
       篩選條件
       <span v-if="activeCount" class="font-display">{{ activeCount }}</span>
     </button>
@@ -245,6 +274,9 @@ function changeSort(event: Event) {
 </template>
 
 <style scoped>
+.layout {
+  position: relative;
+}
 .stats {
   display: grid;
   height: 77px;
@@ -306,21 +338,31 @@ function changeSort(event: Event) {
   height: 40px;
   align-items: center;
   justify-content: center;
+  /* 右半邊留給停靠的篩選按鈕 */
+  padding-right: 150px;
 }
 .filter-trigger {
-  position: fixed;
   z-index: 10;
   bottom: 16px;
-  left: calc(50% - var(--scrollbar-gap, 0px) / 2);
+  right: var(--scrollbar-gap, 0px);
+  left: 0;
   display: flex;
   width: 171px;
   height: 40px;
+  margin-inline: auto;
   align-items: center;
   justify-content: center;
   gap: 4px;
   background: var(--color-ink);
   color: white;
-  translate: -50%;
+}
+.filter-trigger.docked {
+  position: absolute;
+  bottom: 2.5px;
+  right: auto;
+  left: calc(50% + 4px);
+  width: 142px;
+  height: 35px;
 }
 @media (min-width: 768px) {
   .stats {
@@ -344,12 +386,18 @@ function changeSort(event: Event) {
   .show-all {
     height: 80px;
   }
+  .filter-trigger.docked {
+    bottom: 22.5px;
+  }
 }
 @media (min-width: 1024px) {
   .layout {
     display: grid;
     grid-template-columns: minmax(258px, 306fr) minmax(0, 966fr);
     gap: 24px;
+  }
+  .show-all {
+    padding-right: 0;
   }
   .filter-trigger {
     display: none;

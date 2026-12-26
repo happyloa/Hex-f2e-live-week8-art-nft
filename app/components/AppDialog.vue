@@ -3,18 +3,34 @@ const props = defineProps<{ open: boolean; title: string }>();
 const emit = defineEmits<{ close: [] }>();
 const element = ref<HTMLDialogElement>();
 let pressedBackdrop = false;
+let usedPointer = false;
+
+// Safari 打開和關閉視窗時一律顯示焦點框，用滑鼠或觸控操作時改為不顯示。
+function hideFocusRing() {
+  const button = document.activeElement;
+  if (!usedPointer || !(button instanceof HTMLButtonElement)) return;
+  if (!button.matches(":focus-visible")) return;
+  button.blur();
+  button.focus({ focusVisible: false, preventScroll: true });
+}
 
 function sync() {
   if (!element.value) return;
   if (props.open && !element.value.open) {
     keepScrollbarSpace();
+    usedPointer = !document.activeElement?.matches(":focus-visible");
     element.value.showModal();
+    hideFocusRing();
   }
-  if (!props.open && element.value.open) element.value.close();
+  if (!props.open && element.value.open) {
+    element.value.close();
+    hideFocusRing();
+  }
 }
 
 // 在視窗內按下、拖到背景才放開時不關閉。
 function onPointerdown(event: PointerEvent) {
+  usedPointer = true;
   pressedBackdrop = event.target === element.value;
 }
 
@@ -33,7 +49,7 @@ onMounted(sync);
     :aria-label="title"
     class="app-dialog"
     @cancel.prevent="emit('close')"
-    @keydown.stop
+    @keydown.stop="usedPointer = false"
     @pointerdown="onPointerdown"
     @click.self="closeFromBackdrop"
   >

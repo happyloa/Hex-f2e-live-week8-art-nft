@@ -6,7 +6,15 @@ import {
   marketRanking,
 } from "~/data/catalog";
 
-useHead({ title: "市值排行榜" });
+useHead({
+  title: "市值排行榜",
+  meta: [
+    {
+      name: "description",
+      content: "比較 NFT 藝術作品的價值、漲跌幅與地板價。",
+    },
+  ],
+});
 const expanded = ref<string[]>([]);
 
 const trend = (value: number) => (value > 0 ? "text-up" : "text-accent");

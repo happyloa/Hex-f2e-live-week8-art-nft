@@ -4,15 +4,20 @@ import { walletProviders } from "~/data/catalog";
 const { wallet, isWalletOpen, closeWallet, connectWallet, restoreWallet } =
   useWallet();
 const selected = ref("");
+const connected = ref(false);
 
-onMounted(restoreWallet);
-watch(
-  [isWalletOpen, wallet],
-  ([open, currentWallet]) => {
-    if (open) selected.value = currentWallet ?? "";
-  },
-  { immediate: true },
-);
+// 只在打開時更新，關閉動畫播放時內容才不會跳動。
+function prepare() {
+  if (!isWalletOpen.value) return;
+  selected.value = wallet.value ?? "";
+  connected.value = Boolean(wallet.value);
+}
+
+onMounted(() => {
+  restoreWallet();
+  prepare();
+});
+watch(isWalletOpen, prepare);
 
 function submit(provider: string | null) {
   connectWallet(provider);
@@ -23,7 +28,7 @@ function submit(provider: string | null) {
 <template>
   <AppDialog
     :open="isWalletOpen"
-    title="連結你的錢包"
+    :title="connected ? '管理錢包' : '連結你的錢包'"
     class="wallet-dialog"
     @close="closeWallet"
   >
@@ -62,7 +67,7 @@ function submit(provider: string | null) {
         </label>
       </fieldset>
       <button
-        v-if="wallet"
+        v-if="connected"
         type="button"
         class="mx-auto mt-4 px-4 py-2 text-sm underline"
         @click="submit(null)"
@@ -74,7 +79,7 @@ function submit(provider: string | null) {
         type="submit"
         :disabled="!selected"
       >
-        連結錢包
+        {{ connected ? "更換錢包" : "連結錢包" }}
       </button>
     </form>
   </AppDialog>
