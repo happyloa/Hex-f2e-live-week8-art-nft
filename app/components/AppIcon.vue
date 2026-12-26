@@ -1,6 +1,6 @@
-<script setup lang="ts">
+<script lang="ts">
 // 圖形放在 public/images/icons.svg，這裡記錄設計稿的預設尺寸。
-const sizes = {
+export const iconSizes = {
   "angle-left": [6.4, 11.7],
   "angle-up": [11.4, 6.7],
   "arrow-right": [11.75, 10],
@@ -21,14 +21,16 @@ const sizes = {
   wallet: [46, 40],
   website: [16, 16],
 } as const;
+</script>
 
-defineProps<{ name: keyof typeof sizes }>();
+<script setup lang="ts">
+defineProps<{ name: keyof typeof iconSizes }>();
 </script>
 
 <template>
   <svg
-    :width="sizes[name][0]"
-    :height="sizes[name][1]"
+    :width="iconSizes[name][0]"
+    :height="iconSizes[name][1]"
     class="shrink-0 fill-current"
     aria-hidden="true"
   >

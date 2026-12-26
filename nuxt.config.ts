@@ -25,7 +25,7 @@ export default defineNuxtConfig({
       crawlLinks: true,
       failOnError: true,
       routes: [
-        "/", "/explore", "/ranking", "/artist",
+        "/", "/explore", "/ranking", "/artist", "/ui-kit",
         ...artists.map(({ id }) => artistPath(id)),
         ...collections.map(({ id }) => collectionPath(id)),
         ...artworks.map(({ id }) => artPath(id)),

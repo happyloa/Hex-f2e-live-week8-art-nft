@@ -6,7 +6,12 @@ import {
   getCollection,
   queryText,
 } from "~/data/catalog";
-import { filterQuery, matchesFilters, readFilters } from "~/data/filters";
+import {
+  filterQuery,
+  matchesFilters,
+  priceRangeError,
+  readFilters,
+} from "~/data/filters";
 
 definePageMeta({ key: (route) => route.path });
 const route = useRoute();
@@ -107,12 +112,8 @@ function openFilters() {
 }
 
 async function applyFilters() {
-  const { min, max } = draft.value;
-  if (min !== "" && max !== "" && min > max) {
-    filterError.value = "最低價格需小於或等於最高價格。";
-    return;
-  }
-  filterError.value = "";
+  filterError.value = priceRangeError(draft.value);
+  if (filterError.value) return;
   filterOpen.value = false;
   const query = filterQuery(draft.value);
   submitted = JSON.stringify(readFilters(query));

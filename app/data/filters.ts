@@ -110,6 +110,12 @@ export function filterQuery(filters: Filters) {
   };
 }
 
+export function priceRangeError({ min, max }: Filters) {
+  return min !== "" && max !== "" && min > max
+    ? "最低價格需小於或等於最高價格。"
+    : "";
+}
+
 export function matchesFilters(artwork: Artwork, filters: Filters) {
   const amount = priceInCurrency(artwork.price, filters.currency);
   return (

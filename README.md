@@ -2,7 +2,7 @@
 
 六角學院切版直播班第八週作業。依 Adobe XD 設計稿製作 NFT 藝術品交易網站，包含桌機、平板和手機版，可以找作品、逛藝術家與系列，並試著連結錢包和出價。
 
-[線上展示](https://hex-f2e-live-week8-art-nft.piafyoyo06.workers.dev/) · [Adobe XD 設計稿](https://xd.adobe.com/view/bcf8f7eb-689c-4850-b531-a78259c0cdd8-e9ab/grid/) · [課程素材](https://github.com/hexschool/2022-web-layout-training/tree/main/week8-202207)
+[線上展示](https://hex-f2e-live-week8-art-nft.piafyoyo06.workers.dev/) · [Adobe XD 設計稿](https://xd.adobe.com/view/bcf8f7eb-689c-4850-b531-a78259c0cdd8-e9ab/grid/) · [課程素材](https://github.com/hexschool/2022-web-layout-training/tree/main/week8-202207) · [UI Kit](https://hex-f2e-live-week8-art-nft.piafyoyo06.workers.dev/ui-kit)
 
 ## 功能特色
 
@@ -38,6 +38,7 @@
 | `/artist/michael?tab=collection` | 藝術家的收藏品。沒有收藏品的畫面為設計稿外補做 |
 | `/collection/birds` | 系列作品、篩選與排序。設計稿只有「我家外面的鳥」，其他系列和沒有符合作品的畫面為設計稿外補做 |
 | `/artwork/two-birds` | 作品介紹、出價紀錄與交易歷史。設計稿只有「兩情相悅」，其他作品和出價視窗為設計稿外補做 |
+| `/ui-kit` | 色票、字型、圖示、共用元件與設計資源（設計稿外補做） |
 | 上列網址加上 `?wallet=1` | 連結錢包視窗。已連結時的「管理錢包」為設計稿外補做 |
 | 其他網址 | 404 與錯誤頁（設計稿外補做） |
 
