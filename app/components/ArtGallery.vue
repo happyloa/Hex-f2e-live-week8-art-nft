@@ -7,19 +7,26 @@ const props = withDefaults(
   defineProps<{
     items: Artwork[];
     columns?: 3 | 4;
+    /** 各裝置先顯示的件數 */
+    limit?: { mobile: number; desktop: number };
     priceCurrency?: PriceCurrency;
-    mobileCovers?: readonly string[];
-    limitMobileCovers?: boolean;
   }>(),
-  { columns: 4, limitMobileCovers: true },
+  { columns: 4 },
 );
 const grid = ref<HTMLElement>();
 let layout: Masonry | undefined;
 let observer: ResizeObserver | undefined;
 let mounted = false;
+let frame = 0;
 
 function relayout() {
   layout?.layout?.();
+}
+
+// 直接在 ResizeObserver 裡重新排列，Safari 會回報迴圈錯誤，所以延到下一個畫格。
+function scheduleRelayout() {
+  cancelAnimationFrame(frame);
+  frame = requestAnimationFrame(relayout);
 }
 
 function watchSizes() {
@@ -44,7 +51,7 @@ onMounted(async () => {
     horizontalOrder: true,
     transitionDuration: 0,
   });
-  observer = new ResizeObserver(relayout);
+  observer = new ResizeObserver(scheduleRelayout);
   watchSizes();
 });
 
@@ -58,19 +65,19 @@ watch(
   },
 );
 
+// 展開或收合時在繪製前就排好，避免閃過一個重疊的畫格。
+watch(() => props.limit, relayout, { flush: "post" });
+
 onBeforeUnmount(() => {
   mounted = false;
   observer?.disconnect();
+  cancelAnimationFrame(frame);
   layout?.destroy?.();
 });
 </script>
 
 <template>
-  <div
-    ref="grid"
-    class="art-gallery"
-    :class="{ 'three-cols': columns === 3, 'mobile-covers': mobileCovers }"
-  >
+  <div ref="grid" class="art-gallery" :class="{ 'three-cols': columns === 3 }">
     <div class="gallery-size" aria-hidden="true" />
     <div class="gallery-gutter" aria-hidden="true" />
     <div
@@ -78,28 +85,23 @@ onBeforeUnmount(() => {
       :key="artwork.id"
       class="gallery-item"
       :class="{
-        'hidden md:block':
-          limitMobileCovers && mobileCovers && index >= mobileCovers.length,
+        'max-md:hidden': limit && index >= limit.mobile,
+        'md:hidden': limit && index >= limit.desktop,
       }"
-      @load.capture="relayout"
     >
-      <ArtTile
-        :artwork="artwork"
-        :price-currency="priceCurrency"
-        :mobile-cover="mobileCovers?.[index]"
-      />
+      <ArtTile :artwork="artwork" :price-currency="priceCurrency" />
     </div>
   </div>
 </template>
 
 <style scoped>
 .art-gallery {
-  --gap: 12px;
+  --row-gap: 16px;
   --cols: 2;
   display: grid;
   grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
   align-items: start;
-  gap: calc(var(--gap) * 2) var(--gap);
+  gap: var(--row-gap) 24px;
 }
 .gallery-size,
 .gallery-gutter {
@@ -107,6 +109,8 @@ onBeforeUnmount(() => {
 }
 .art-gallery.is-masonry {
   display: block;
+  /* 抵銷最後一列作品的下邊距 */
+  margin-bottom: calc(-1 * var(--row-gap));
 }
 .is-masonry .gallery-size,
 .is-masonry .gallery-gutter {
@@ -115,35 +119,20 @@ onBeforeUnmount(() => {
 }
 .is-masonry .gallery-size,
 .is-masonry .gallery-item {
-  width: calc((100% - (var(--cols) - 1) * var(--gap)) / var(--cols));
+  width: calc((100% - (var(--cols) - 1) * 24px) / var(--cols));
 }
 .is-masonry .gallery-gutter {
-  width: var(--gap);
+  width: 24px;
 }
 .is-masonry .gallery-item {
-  margin-bottom: calc(var(--gap) * 2);
-}
-@media (max-width: 767px) {
-  .mobile-covers {
-    --gap: 24px;
-    row-gap: 16px;
-  }
-  .mobile-covers.is-masonry {
-    margin-bottom: -16px;
-  }
-  .mobile-covers.is-masonry .gallery-item {
-    margin-bottom: 0;
-  }
-  .mobile-covers.is-masonry .gallery-item:not(.hidden)::after {
-    content: "";
-    display: block;
-    height: 16px;
-  }
+  margin-bottom: var(--row-gap);
+  /* 減少動態時全站有極短的轉場，會讓 Masonry 量到還沒生效的間距 */
+  transition: none !important;
 }
 @media (min-width: 768px) {
   .art-gallery {
     --cols: 3;
-    --gap: 24px;
+    --row-gap: 48px;
   }
 }
 @media (min-width: 1100px) {

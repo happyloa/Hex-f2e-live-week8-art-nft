@@ -49,14 +49,14 @@ const matchingCollections = computed(() =>
           v-for="artist in matchingArtists"
           :key="artist.id"
           :to="artistPath(artist.id)"
-          class="choice hover:bg-accent/15"
+          class="choice flex items-center px-4 hover:bg-accent/15"
           >{{ artist.name }}</NuxtLink
         >
         <NuxtLink
           v-for="collection in matchingCollections"
           :key="collection.id"
           :to="collectionPath(collection.id)"
-          class="choice hover:bg-accent/15"
+          class="choice flex items-center px-4 hover:bg-accent/15"
           >{{ collection.name }}</NuxtLink
         >
       </nav>

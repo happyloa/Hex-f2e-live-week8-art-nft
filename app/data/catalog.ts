@@ -32,7 +32,7 @@ export const artists = [
     stats: ["96", "0.8", "6.1", "15.4"],
   },
   {
-    id: "zoe-jiong",
+    id: "zoe-jiang",
     name: "Zoe Jiang",
     image: "artist05",
     bio: "將日常街景與人物的姿態畫進作品，蒐集散步時遇見的片刻。",
@@ -73,33 +73,45 @@ export const artists = [
   },
 ] as const;
 
-export type Artist = (typeof artists)[number];
-type ArtistId = Artist["id"];
+type ArtistId = (typeof artists)[number]["id"];
 
 interface Collection {
   id: string;
   name: string;
+  /** 藝術家頁的系列卡片在設計稿上使用另一個名稱 */
+  cardName?: string;
   artist: ArtistId;
   description: string;
-  stats: [string, string, string, string];
+  /** 項目、擁有者、底價、總額 */
+  stats: [items: string, owners: string, floor: string, volume: string];
+  /** 藝術家頁系列卡片展示的作品，最多四件 */
+  covers: string[];
 }
 
 export const collections: Collection[] = [
-  {
-    id: "birds",
-    name: "我家外面的鳥",
-    artist: "michael",
-    description:
-      "家門前每天都有不同的小鳥，大多數的小鳥都有特殊能力，特殊能力是什麼我就不說了，希望大家能從作品感受到小鳥的快樂。",
-    stats: ["6.4 k", "2.5 k", "2.8 k", "1.38 k"],
-  },
   {
     id: "flowers",
     name: "追求者送我的花",
     artist: "michael",
     description:
       "我又沒有特別喜歡花，為什麼不給我現金就好，擺在那也不知道要幹嘛，只好畫起來看有沒有人要買，阿不然如果真的喜歡我，把這些都買回去八。",
-    stats: ["1.2 k", "716", "800", "0.6"],
+    stats: ["1.2 k", "716", "0.6", "800"],
+    covers: [
+      "flower-letter",
+      "dried-petals",
+      "broken-pineapple-bread",
+      "flowers-from-a-suitor",
+    ],
+  },
+  {
+    id: "birds",
+    name: "我家外面的鳥",
+    cardName: "我家窗前的鳥",
+    artist: "michael",
+    description:
+      "家門前每天都有不同的小鳥，大多數的小鳥都有特殊能力，特殊能力是什麼我就不說了，希望大家能從作品感受到小鳥的快樂。",
+    stats: ["6.4 k", "2.5 k", "1.38 k", "2.8 k"],
+    covers: ["hurt-bird", "penguin-like", "branches", "bird-gathering"],
   },
   {
     id: "ocean",
@@ -107,193 +119,399 @@ export const collections: Collection[] = [
     artist: "joanne",
     description:
       "海洋的奧秘向我們揭示了深不可測的一面，它的深度一直吸引著我們。",
-    stats: ["2.1 k", "1.2 k", "1.5 k", "0.5"],
+    stats: ["2.1 k", "1.2 k", "0.5", "1.5 k"],
+    covers: ["ocean-wave", "blue-beer-sea", "soft-cells", "cell-trooper"],
   },
   {
     id: "gaze",
     name: "瞳孔:流動的脈絡",
     artist: "kemus-wu",
     description: "眼睛吸引著我們的注意力，眼睛裡有著從另一個世界看我們的世界。",
-    stats: ["1.6 k", "866", "1.3 k", "0.8"],
+    stats: ["1.6 k", "866", "0.8", "1.3 k"],
+    covers: [
+      "flowing-gaze",
+      "private-life",
+      "tears-like-pearls",
+      "eves-scandal",
+    ],
   },
   {
     id: "nature",
     name: "夏日風景",
     artist: "antony-wu",
     description: "季節的光線掠過山水與林間，將逐漸改變的自然留在畫布上。",
-    stats: ["920", "610", "780", "0.9"],
+    stats: ["920", "610", "0.9", "780"],
+    covers: ["wild-child", "warm-wind"],
   },
   {
     id: "walk",
     name: "散步遇到的女人",
-    artist: "zoe-jiong",
+    artist: "zoe-jiang",
     description: "以色彩與人物姿態記錄散步時遇見的街景。",
-    stats: ["830", "422", "718", "0.7"],
+    stats: ["830", "422", "0.7", "718"],
+    covers: [
+      "woman-on-a-walk",
+      "ten-more-minutes",
+      "do-i-look-good",
+      "sleeping-in",
+    ],
   },
 ];
 
 export const networks = ["以太坊", "BNB 智能鏈"] as const;
-export const statuses = ["拍賣中", "僅展示"] as const;
-export const birdTypes = [
-  "虎皮鸚鵡",
-  "八哥",
-  "太平鳥",
-  "畫眉鳥",
-  "青藍金剛鸚鵡",
-] as const;
-export const birdColors = ["藍色", "棕色", "綠色", "白色"] as const;
+export const statuses = ["僅展示", "拍賣中"] as const;
 
-interface Artwork {
+interface BirdTraits {
+  species: string;
+  birds: number;
+  flowers: boolean;
+  color: string;
+}
+
+export interface Artwork {
   id: string;
   title: string;
   image: string;
-  collection: string | null;
   artist: ArtistId;
+  collection?: string;
   description: string;
+  /** 作品頁簡介的後續段落 */
+  story?: string[];
   price: number;
   network: (typeof networks)[number];
   status: (typeof statuses)[number];
-  species: (typeof birdTypes)[number];
-  birds: number;
-  flowers: boolean;
-  color: (typeof birdColors)[number];
+  /** 設計稿的縮圖高度，桌機圖寬 258、手機圖寬 140 */
+  cover: [desktop: number, mobile: number];
+  traits?: BirdTraits;
+  /** 其餘作品優先顯示的項目 */
+  related?: string[];
 }
 
-type ArtworkSeed = [
-  id: string,
-  title: string,
-  image: string,
-  collection: string,
-  description?: string,
-  creator?: ArtistId,
-];
+type ArtworkSeed = Pick<Artwork, "id" | "title" | "image"> &
+  Partial<Artwork> &
+  ({ collection: string } | { artist: ArtistId; description: string });
+
+const [ethereum, bnb] = networks;
+const [displayOnly, auction] = statuses;
+
 const artworkSeeds: ArtworkSeed[] = [
-  [
-    "flowing-gaze",
-    "瞳孔:流動的脈絡",
-    "art01",
-    "gaze",
-    "眼睛，總是吸引著我們的注意力。看、被看，也許眼睛裡有著從另一個世界看我們的世界。",
-  ],
-  [
-    "ocean-wave",
-    "海洋波度",
-    "art02",
-    "ocean",
-    "海洋的奧秘向我們揭示了深不可測的一面，它的深度一直反映了我們的恐懼，同時也吸引著我們。",
-  ],
-  [
-    "window-birds",
-    "我家窗前的鳥",
-    "art21",
-    "birds",
-    "家門前每天都有不同的小鳥，大多數的小鳥都有特殊能力，特殊能力是什麼我就不說了，希望大家能從作品感受到小鳥的快樂。",
-  ],
-  ["woman-on-a-walk", "散步遇到的女人", "art04", "walk"],
-  [
-    "sculpted-mother",
-    "爆炸頭的母親",
-    "art05",
-    "gaze",
-    "灰階光影中的人物雕像。",
-    "yui",
-  ],
-  [
-    "summer-days",
-    "夏天的時候",
-    "art06",
-    "nature",
-    "一幅以樹葉與夏日色彩為主題的插畫。",
-    "bug-lin",
-  ],
-  ["flowers-from-a-suitor", "追求者送我的花", "art29", "flowers"],
-  [
-    "fish-today",
-    "今天釣到的魚",
-    "art07",
-    "nature",
-    "一張描繪不同魚種的圖畫。",
-    "wei-jj",
-  ],
-  [
-    "cats-in-life",
-    "人生中的貓咪們",
-    "art08",
-    "walk",
-    "以鮮明水彩描繪貓咪的神情。",
-    "even-lai",
-  ],
-  ["private-life", "區塊戀-他的私生活", "art09", "gaze"],
-  ["tears-like-pearls", "不哭不哭眼淚是珍珠", "art12", "gaze"],
-  [
-    "eves-scandal",
-    "夏娃的醜聞",
-    "art10",
-    "gaze",
-    "唯一想擁有的人，唯一不可以擁有的。",
-  ],
-  ["ten-more-minutes", "十分鐘就到", "art03", "walk"],
-  ["blue-beer-sea", "藍色啤酒海", "art02", "ocean"],
-  ["do-i-look-good", "我這樣有美嗎", "art04", "walk"],
-  ["nobody-loves-me", "沒有人愛我", "art11", "gaze"],
-  ["hurt-bird", "我真的受傷了", "art27", "birds"],
-  [
-    "two-birds",
-    "兩情相悅",
-    "art21",
-    "birds",
-    "3/14 情人節外面剛好有兩隻鳥，也在過情人節。",
-  ],
-  ["penguin-like", "這兩隻也太像企鵝了吧", "art20", "birds"],
-  ["joy-of-sharing", "與你分享的快樂勝過獨自擁有", "art23", "birds"],
-  ["metal-bird", "會唱 metal 的鳥", "art24", "birds"],
-  ["big-and-small", "一大一小兩個恰恰好", "art25", "birds"],
-  ["bird-gathering", "群聚的小鳥們", "art22", "birds"],
-  ["little-birds", "群聚囉～小鳥", "art22", "birds"],
-  ["soft-cells", "柔美的細胞小將", "art16", "ocean"],
-  ["wild-child", "野小孩——叫你不要玩那個", "art19", "nature"],
-  ["warm-wind", "每當夏天我吹著溫暖的風", "art06", "nature"],
-  ["eat-vegetables", "心如止水——今天吃素", "art15", "flowers"],
-  ["sleeping-in", "賴床真的很不好", "art03", "walk"],
-  [
-    "flower-letter",
-    "收到的信",
-    "the-new-york-public-library-vBejyCBXZBY-unsplash",
-    "flowers",
-  ],
-  ["dried-petals", "乾燥的花瓣", "art30", "flowers"],
-  ["broken-pineapple-bread", "破碎的菠蘿麵包", "art14", "flowers"],
-  ["garden-bedroom", "髒兮兮的家", "artist03", "walk"],
-  ["while-crying", "哭泣的時候", "art12", "gaze"],
-  ["cell-trooper", "細胞小將", "art16", "ocean"],
-  ["branches", "枝椏上的小鳥", "art26", "birds"],
+  {
+    id: "flowing-gaze",
+    title: "瞳孔:流動的脈絡",
+    image: "art01",
+    collection: "gaze",
+    description:
+      "眼睛，總是吸引著我們的注意力，看、被看，也許眼睛裡有著從另一個世界看我們的世界。",
+    cover: [174, 93],
+  },
+  {
+    id: "ocean-wave",
+    title: "海洋波度",
+    image: "art02",
+    collection: "ocean",
+    description:
+      "海洋的奧秘向我們揭示了深不可測的一面，它的深度——反映了我們的恐懼、同時也吸引著我們。",
+  },
+  {
+    id: "woman-on-a-walk",
+    title: "散步遇到的女人",
+    image: "art04",
+    collection: "walk",
+    network: bnb,
+    cover: [327, 173],
+  },
+  {
+    id: "sculpted-mother",
+    title: "爆炸頭的母親",
+    image: "art05",
+    artist: "yui",
+    description: "灰階光影中的人物雕像。",
+    status: displayOnly,
+    cover: [174, 93],
+  },
+  {
+    id: "summer-days",
+    title: "夏天的時候",
+    image: "art06",
+    artist: "bug-lin",
+    description: "一幅以樹葉與夏日色彩為主題的插畫。",
+    cover: [327, 173],
+  },
+  {
+    id: "flowers-from-a-suitor",
+    title: "追求者送我的花",
+    image: "art29",
+    collection: "flowers",
+    network: bnb,
+    cover: [327, 173],
+  },
+  {
+    id: "fish-today",
+    title: "今天釣到的魚",
+    image: "art07",
+    artist: "wei-jj",
+    description: "一張描繪不同魚種的圖畫。",
+    cover: [327, 173],
+  },
+  {
+    id: "cats-in-life",
+    title: "人生中的貓咪們",
+    image: "art08",
+    artist: "even-lai",
+    description: "以鮮明水彩描繪貓咪的神情。",
+    status: displayOnly,
+    cover: [327, 173],
+  },
+  {
+    id: "private-life",
+    title: "區塊戀-他的私生活",
+    image: "art09",
+    collection: "gaze",
+    network: bnb,
+  },
+  {
+    id: "tears-like-pearls",
+    title: "不哭不哭眼淚是珍珠",
+    image: "art12",
+    collection: "gaze",
+    cover: [174, 192],
+  },
+  {
+    id: "eves-scandal",
+    title: "夏娃的醜聞",
+    image: "art10",
+    collection: "gaze",
+    description: "唯一想擁有的人，唯一不可以擁有的",
+    cover: [327, 151],
+  },
+  {
+    id: "ten-more-minutes",
+    title: "十分鐘就到",
+    image: "art03",
+    collection: "walk",
+    network: bnb,
+    status: displayOnly,
+    cover: [254, 99],
+  },
+  {
+    id: "blue-beer-sea",
+    title: "藍色啤酒海",
+    image: "art02",
+    collection: "ocean",
+    cover: [254, 93],
+  },
+  {
+    id: "do-i-look-good",
+    title: "我這樣有美嗎",
+    image: "art04",
+    collection: "walk",
+    cover: [395, 139],
+  },
+  {
+    id: "nobody-loves-me",
+    title: "沒有人愛我",
+    image: "art11",
+    collection: "gaze",
+    network: bnb,
+    cover: [169, 173],
+  },
+  {
+    id: "penguin-like",
+    title: "這兩隻也太像企鵝了吧",
+    image: "art20",
+    collection: "birds",
+    price: 280,
+    network: bnb,
+    cover: [254, 139],
+    traits: { species: "畫眉鳥", birds: 2, flowers: false, color: "白色" },
+  },
+  {
+    id: "two-birds",
+    title: "兩情相悅",
+    image: "art21",
+    collection: "birds",
+    description: "3/14情人節外面剛好有兩隻鳥，也在過情人節。",
+    story: [
+      "而且其中一隻竟然有梳油頭，不知道是不是有用定型液，他們感情真好，出門還會特別打扮，看著看著不禁思考，我怎麼會變這樣？",
+      "好羨慕啊，我也要有這樣兩情相悅的另一半。",
+    ],
+    cover: [327, 151],
+    traits: { species: "青藍金剛鸚鵡", birds: 2, flowers: true, color: "藍色" },
+    related: ["bird-gathering", "hurt-bird", "penguin-like", "little-birds"],
+  },
+  {
+    id: "bird-gathering",
+    title: "群聚的小鳥們",
+    image: "art22",
+    collection: "birds",
+    price: 420,
+    cover: [254, 93],
+    traits: { species: "太平鳥", birds: 4, flowers: true, color: "藍色" },
+  },
+  {
+    id: "joy-of-sharing",
+    title: "與你分享的快樂勝過獨自擁有",
+    image: "art23",
+    collection: "birds",
+    price: 260,
+    cover: [254, 173],
+    traits: { species: "虎皮鸚鵡", birds: 2, flowers: true, color: "綠色" },
+  },
+  {
+    id: "metal-bird",
+    title: "會唱metal的鳥",
+    image: "art24",
+    collection: "birds",
+    price: 360,
+    status: displayOnly,
+    cover: [368, 192],
+    traits: { species: "虎皮鸚鵡", birds: 1, flowers: true, color: "白色" },
+  },
+  {
+    id: "big-and-small",
+    title: "一大一小兩個恰恰好",
+    image: "art25",
+    collection: "birds",
+    price: 340,
+    network: bnb,
+    cover: [395, 99],
+    traits: { species: "虎皮鸚鵡", birds: 2, flowers: true, color: "綠色" },
+  },
+  {
+    id: "window-birds",
+    title: "我家窗前的鳥",
+    image: "art21",
+    collection: "birds",
+    cover: [327, 139],
+    traits: { species: "青藍金剛鸚鵡", birds: 2, flowers: true, color: "藍色" },
+  },
+  {
+    id: "little-birds",
+    title: "群聚囉～小鳥",
+    image: "art22",
+    collection: "birds",
+    price: 390,
+    cover: [327, 185],
+    traits: { species: "太平鳥", birds: 4, flowers: true, color: "藍色" },
+  },
+  {
+    id: "hurt-bird",
+    title: "我真的受傷了",
+    image: "art27",
+    collection: "birds",
+    price: 180,
+    status: displayOnly,
+    cover: [254, 185],
+    traits: { species: "八哥", birds: 1, flowers: false, color: "棕色" },
+  },
+  {
+    id: "branches",
+    title: "枝椏上的小鳥",
+    image: "art26",
+    collection: "birds",
+    price: 220,
+    network: bnb,
+    cover: [254, 139],
+    traits: { species: "畫眉鳥", birds: 4, flowers: true, color: "棕色" },
+  },
+  {
+    id: "soft-cells",
+    title: "柔美的細胞小將",
+    image: "art16",
+    collection: "ocean",
+    network: bnb,
+    status: displayOnly,
+    cover: [254, 97],
+  },
+  {
+    id: "wild-child",
+    title: "野小孩——叫你不要玩那個",
+    image: "art19",
+    collection: "nature",
+    cover: [334, 173],
+  },
+  {
+    id: "warm-wind",
+    title: "每當夏天我吹著溫暖的風",
+    image: "art06",
+    collection: "nature",
+    cover: [340, 160],
+  },
+  {
+    id: "eat-vegetables",
+    title: "心如止水——今天吃素",
+    image: "art15",
+    collection: "flowers",
+    network: bnb,
+    cover: [326, 174],
+  },
+  {
+    id: "sleeping-in",
+    title: "賴床真的很不好",
+    image: "art03",
+    collection: "walk",
+    status: displayOnly,
+    cover: [169, 93],
+  },
+  {
+    id: "flower-letter",
+    title: "收到的信",
+    image: "the-new-york-public-library-vBejyCBXZBY-unsplash",
+    collection: "flowers",
+    cover: [327, 173],
+  },
+  {
+    id: "dried-petals",
+    title: "乾燥的花瓣",
+    image: "art30",
+    collection: "flowers",
+    network: bnb,
+    cover: [327, 173],
+  },
+  {
+    id: "broken-pineapple-bread",
+    title: "破碎的菠蘿麵包",
+    image: "art14",
+    collection: "flowers",
+    cover: [327, 173],
+  },
+  {
+    id: "garden-bedroom",
+    title: "髒兮兮的家",
+    image: "art28",
+    collection: "walk",
+    status: displayOnly,
+    cover: [327, 173],
+  },
+  {
+    id: "while-crying",
+    title: "哭泣的時候",
+    image: "art12",
+    collection: "gaze",
+    network: bnb,
+    cover: [174, 93],
+  },
+  {
+    id: "cell-trooper",
+    title: "細胞小將",
+    image: "art16",
+    collection: "ocean",
+    cover: [174, 93],
+  },
 ];
 
-export const artworks: Artwork[] = artworkSeeds.map(
-  ([id, title, image, collectionId, description, creator], index) => {
-    const collection = collections.find((item) => item.id === collectionId)!;
-    return {
-      id,
-      title,
-      image,
-      collection: creator ? null : collectionId,
-      artist: creator ?? collection.artist,
-      description: description ?? collection.description,
-      price:
-        index < 15 ? 300 : Number((0.044 + (index - 15) * 0.01).toFixed(3)),
-      network: index % 3 === 0 ? networks[1] : networks[0],
-      status: index % 4 === 0 ? statuses[1] : statuses[0],
-      species:
-        id === "two-birds"
-          ? "青藍金剛鸚鵡"
-          : birdTypes[index % birdTypes.length]!,
-      birds: id === "two-birds" ? 2 : (index % 4) + 1,
-      flowers: index % 3 !== 0,
-      color:
-        id === "two-birds" ? "藍色" : birdColors[index % birdColors.length]!,
-    };
-  },
-);
+export const artworks: Artwork[] = artworkSeeds.map((seed) => {
+  const collection = getCollection(seed.collection ?? "");
+  return {
+    ...seed,
+    artist: seed.artist ?? collection!.artist,
+    description: seed.description ?? collection!.description,
+    price: seed.price ?? 300,
+    network: seed.network ?? ethereum,
+    status: seed.status ?? auction,
+    cover: seed.cover ?? [254, 139],
+  };
+});
 
 export function getArtist(id: string) {
   return artists.find((item) => item.id === id);
@@ -323,117 +541,43 @@ export const latestIds = [
 ];
 export const exploreIds = [
   ...latestIds,
-  "soft-cells",
   "wild-child",
-  "warm-wind",
+  "soft-cells",
   "eat-vegetables",
+  "warm-wind",
 ];
 
-export const ranking = [
-  {
-    id: "woman-on-a-walk",
-    price: 1774.19,
-    day: 220.49,
-    week: -2.43,
-    floor: 2.9,
-    owners: "32.1K",
-    items: "1000",
-  },
-  {
-    id: "sculpted-mother",
-    price: 1698.42,
-    day: -4.11,
-    week: 14.2,
-    floor: 2.12,
-    owners: "28.3K",
-    items: "937",
-  },
-  {
-    id: "summer-days",
-    price: 1524.89,
-    day: 80.49,
-    week: 90.23,
-    floor: 1.92,
-    owners: "25.6K",
-    items: "800",
-  },
-  {
-    id: "flowers-from-a-suitor",
-    price: 1418.4,
-    day: 6.29,
-    week: -4.2,
-    floor: 1.84,
-    owners: "20.5K",
-    items: "726",
-  },
-  {
-    id: "fish-today",
-    price: 1395.55,
-    day: 8.01,
-    week: 18.58,
-    floor: 1.72,
-    owners: "16.3K",
-    items: "568",
-  },
-  {
-    id: "cats-in-life",
-    price: 1328.7,
-    day: -2.84,
-    week: 12.21,
-    floor: 1.51,
-    owners: "13.0K",
-    items: "502",
-  },
-  {
-    id: "ocean-wave",
-    price: 1400.59,
-    day: -3.92,
-    week: -13.43,
-    floor: 1.44,
-    owners: "12.6K",
-    items: "476",
-  },
-  {
-    id: "sleeping-in",
-    price: 1224.88,
-    day: -9.23,
-    week: -20.43,
-    floor: 1.05,
-    owners: "10.3K",
-    items: "379",
-  },
-  {
-    id: "flowing-gaze",
-    price: 1155,
-    day: 0.43,
-    week: 20.02,
-    floor: 0.96,
-    owners: "9.7K",
-    items: "365",
-  },
-  {
-    id: "two-birds",
-    price: 1005.32,
-    day: 16.3,
-    week: 9.18,
-    floor: 0.83,
-    owners: "8.2K",
-    items: "313",
-  },
+export const leaderIds = [
+  "woman-on-a-walk",
+  "sculpted-mother",
+  "summer-days",
+  "flowers-from-a-suitor",
+  "fish-today",
+  "cats-in-life",
 ];
 
-export const marketRanking = [
-  { ...ranking[0]!, id: "flowers-from-a-suitor" },
-  ranking[2]!,
-  ranking[6]!,
-  ranking[7]!,
-  ranking[8]!,
-  { ...ranking[5]!, price: 1093.24 },
-  { ...ranking[9]!, id: "while-crying" },
-  { ...ranking[4]!, id: "broken-pineapple-bread", price: 967.5 },
-  { ...ranking[5]!, id: "garden-bedroom", price: 952.13 },
-  { ...ranking[1]!, id: "cell-trooper", price: 910.07 },
-];
+export const marketRanking = (
+  [
+    ["flowers-from-a-suitor", 1774.19, 220.49, -2.43, 2.9],
+    ["summer-days", 1524.89, 80.49, -2.43, 90.23],
+    ["ocean-wave", 1400.59, -3.92, -13.43, 2.9],
+    ["sleeping-in", 1224.88, -9.23, -20.43, 2.9],
+    ["flowing-gaze", 1021.09, 83.49, -1.43, 2.9],
+    ["while-crying", 921.42, -9.43, 183.49, 2.9],
+    ["broken-pineapple-bread", 888.88, 20.49, -0.43, 2.9],
+    ["cats-in-life", 770.23, 32.49, 30.23, 2.9],
+    ["garden-bedroom", 502.31, 13.49, 50.23, 2.9],
+    ["cell-trooper", 420.2, 54.49, -12.43, 2.9],
+  ] as const
+).map(([id, price, day, week, floor]) => ({
+  artwork: getArtwork(id)!,
+  price,
+  day,
+  week,
+  floor,
+  owners: "32.1K",
+  items: "1000",
+}));
 
 export const walletProviders = [
   "MetaMask",
@@ -452,8 +596,10 @@ export function matchesSearch(text: string, search: string) {
   return text.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase());
 }
 
-export const formatNumber = (value: number) =>
-  new Intl.NumberFormat("en-US", { maximumFractionDigits: 3 }).format(value);
+export const formatNumber = (value: number, minimumFractionDigits = 0) =>
+  value.toLocaleString("en-US", {
+    minimumFractionDigits,
+    maximumFractionDigits: 3,
+  });
 export const formatPercent = (value: number) =>
   `${value > 0 ? "+" : ""}${value.toFixed(2)}%`;
-export type { Artwork, Collection };

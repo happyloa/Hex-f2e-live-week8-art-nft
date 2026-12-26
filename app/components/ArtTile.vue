@@ -1,75 +1,49 @@
 <script setup lang="ts">
-import { Diamond } from "@lucide/vue";
 import { artPath, formatNumber } from "~/data/catalog";
 import type { Artwork } from "~/data/catalog";
 import { priceInCurrency, type PriceCurrency } from "~/data/filters";
 
-defineProps<{
+const props = defineProps<{
   artwork: Artwork;
   priceCurrency?: PriceCurrency;
-  mobileCover?: string;
+  /** 覆寫作品本身的縮圖高度 */
+  cover?: Artwork["cover"];
 }>();
 
-const coverRatios: Record<string, string> = {
-  "private-life": "258 / 254",
-  "eves-scandal": "258 / 327",
-  "blue-beer-sea": "258 / 254",
-  "nobody-loves-me": "258 / 169",
-  "tears-like-pearls": "258 / 174",
-  "ten-more-minutes": "258 / 254",
-  "do-i-look-good": "258 / 395",
-  "penguin-like": "258 / 254",
-  "two-birds": "258 / 327",
-  "bird-gathering": "258 / 254",
-  "joy-of-sharing": "258 / 254",
-  "metal-bird": "258 / 368",
-  "big-and-small": "258 / 395",
-  "hurt-bird": "258 / 254",
-};
+const cover = computed(() => props.cover ?? props.artwork.cover);
 </script>
 
 <template>
-  <article
-    class="group border-b border-ink/65"
-    :class="{ 'mobile-cover': mobileCover }"
-  >
+  <article class="art-tile">
     <NuxtLink
       :to="artPath(artwork.id)"
       class="block"
       :aria-label="`查看作品 ${artwork.title}`"
     >
-      <div class="bg-white p-2 md:p-4 lg:p-6">
+      <div class="bg-white p-2 md:p-6">
         <div class="relative">
           <ArtPicture
             :name="artwork.image"
-            class="art-cover h-auto w-full object-cover"
+            class="art-cover w-full object-cover"
             :style="{
-              '--cover-ratio': coverRatios[artwork.id],
-              '--mobile-cover-ratio': mobileCover,
+              '--desktop-ratio': 258 / cover[0],
+              '--mobile-ratio': 140 / cover[1],
             }"
-            sizes="(min-width: 1280px) 280px, (min-width: 768px) 29vw, 42vw"
+            sizes="(min-width: 1100px) 258px, (min-width: 768px) 27vw, 40vw"
           />
-          <div
-            class="art-hover pointer-events-none absolute inset-0 hidden flex-col gap-3 bg-black/70 p-3 text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 sm:flex lg:p-4"
-          >
-            <p class="line-clamp-3 font-bold">{{ artwork.description }}</p>
-            <p
-              v-if="!priceCurrency"
-              class="flex items-center gap-1 font-display text-xl"
-            >
-              <Diamond :size="14" aria-hidden="true" />{{
-                formatNumber(artwork.price)
-              }}
-            </p>
-            <span
-              class="more pointer-events-none mt-auto ml-auto hidden sm:inline-flex"
-              >MORE</span
-            >
+          <div class="art-hover">
+            <div class="art-hover-body">
+              <p class="art-hover-text">{{ artwork.description }}</p>
+              <p class="flex items-center gap-2 font-display text-base/4.25">
+                <AppIcon name="ethereum" />{{ formatNumber(artwork.price) }}
+              </p>
+              <span class="more mt-auto self-end">MORE</span>
+            </div>
           </div>
         </div>
       </div>
-      <div class="art-label py-3 md:py-4">
-        <h3 class="text-sm font-bold md:text-base">{{ artwork.title }}</h3>
+      <div class="art-label">
+        <h3>{{ artwork.title }}</h3>
         <p v-if="priceCurrency" class="mt-1 font-display">
           {{ formatNumber(priceInCurrency(artwork.price, priceCurrency)) }}
           {{ priceCurrency }}
@@ -81,20 +55,82 @@ const coverRatios: Record<string, string> = {
 
 <style scoped>
 .art-cover {
-  aspect-ratio: var(--cover-ratio, auto);
+  aspect-ratio: var(--mobile-ratio);
 }
-.art-hover .more {
-  min-width: 92px;
+.art-hover {
+  display: none;
 }
-@media (max-width: 767px) {
-  .mobile-cover .art-cover {
-    aspect-ratio: var(--mobile-cover-ratio);
+.art-label {
+  min-height: 36px;
+  padding: 8px 8px 0;
+  font-size: 0.875rem;
+  line-height: 20px;
+}
+@media (min-width: 768px) {
+  .art-tile {
+    border-bottom: 1px solid;
   }
-  .mobile-cover .art-label {
-    padding: 4px 8px 11px;
+  .art-cover {
+    aspect-ratio: var(--desktop-ratio);
   }
-  .mobile-cover h3 {
-    font-weight: 400;
+  .art-label {
+    padding: 16px 0 15px;
+    font-size: 1rem;
+    line-height: 24px;
+    font-weight: 700;
+  }
+  .art-hover {
+    position: absolute;
+    inset: 0;
+    display: block;
+    container-type: size;
+    background: rgb(0 0 0 / 70%);
+    color: white;
+    opacity: 0;
+    transition: opacity 300ms ease-out;
+  }
+  .art-tile:is(:hover, :focus-within) .art-hover {
+    opacity: 1;
+  }
+  .art-hover-body {
+    display: flex;
+    height: 100%;
+    flex-direction: column;
+    gap: 16px;
+    padding: 32px;
+  }
+  .art-hover-body::before {
+    position: absolute;
+    inset: 16px;
+    border: 1px solid;
+    content: "";
+  }
+  .art-hover-text {
+    display: -webkit-box;
+    overflow: hidden;
+    font-weight: 700;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+  }
+  @container (max-width: 220px) {
+    .art-hover-body {
+      gap: 8px;
+      padding: 20px;
+    }
+    .art-hover-body::before {
+      inset: 8px;
+    }
+    .art-hover-body > .more {
+      min-width: 0;
+    }
+  }
+  @container (max-height: 240px) {
+    .art-hover-body {
+      gap: 8px;
+    }
+    .art-hover-text {
+      -webkit-line-clamp: 1;
+    }
   }
 }
 </style>

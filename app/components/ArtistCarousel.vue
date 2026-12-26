@@ -8,149 +8,146 @@ import { artistPath, getArtist } from "~/data/catalog";
 const slides = ["michael", "antony-wu", "kemus-wu", "joanne"].map((id) =>
   getArtist(id)!,
 );
-const modules = [A11y, Keyboard, Pagination];
-const pagination = {
-  clickable: true,
-  bulletElement: "button",
+// 桌機版的作用中投影片會放大，間距要先預留兩側展開的寬度。
+const breakpoints = {
+  768: { spaceBetween: "30.5%" },
+  1280: { spaceBetween: "14.58%" },
 };
 </script>
 
 <template>
   <Swiper
-    class="artist-carousel"
-    :modules="modules"
-    :space-between="12"
+    class="artist-carousel square-dots"
+    :modules="[A11y, Keyboard, Pagination]"
+    :space-between="24"
+    :breakpoints="breakpoints"
     :initial-slide="1"
-    :speed="280"
+    rewind
+    :speed="300"
     slides-per-view="auto"
     centered-slides
-    :keyboard="{ enabled: true }"
-    :pagination="pagination"
+    slide-to-clicked-slide
+    :keyboard="{ enabled: true, pageUpDown: false }"
+    :pagination="{ clickable: true, bulletElement: 'button' }"
     :a11y="{
       paginationBulletMessage: '前往藝術家 {{index}}',
       containerMessage: '熱門藝術家輪播',
     }"
-    :breakpoints="{ 768: { spaceBetween: 24 } }"
   >
     <SwiperSlide v-for="artist in slides" :key="artist.id" class="artist-slide">
-      <div class="artist-photo relative">
+      <article class="artist-card">
         <ArtPicture
           :name="artist.image"
-          class="h-full w-full object-cover"
-          sizes="(min-width: 768px) 636px, calc(100vw - 24px)"
+          class="artist-photo"
+          sizes="(min-width: 1280px) 636px, (min-width: 768px) 75vw, calc(100vw - 24px)"
         />
-        <h3
-          class="artist-title absolute top-5 left-5 max-w-[60%] text-white md:top-6 md:left-6"
-        >
-          {{ artist.name }}
-        </h3>
-        <div class="artist-caption">
-          <p
-            class="bg-white/90 p-4 text-sm leading-6 md:max-w-77 md:p-6 md:text-base"
-          >
-            {{ artist.bio }}
-          </p>
-          <NuxtLink
-            :to="artistPath(artist.id)"
-            class="more justify-self-end"
-            :aria-label="`認識藝術家 ${artist.name}`"
-            >MORE</NuxtLink
-          >
+        <h3 class="artist-name">{{ artist.name }}</h3>
+        <div class="artist-bio">
+          <p class="line-clamp-2">{{ artist.bio }}</p>
         </div>
-      </div>
+        <NuxtLink
+          :to="artistPath(artist.id)"
+          class="more artist-more"
+          :aria-label="`認識藝術家 ${artist.name}`"
+          >MORE</NuxtLink
+        >
+      </article>
     </SwiperSlide>
   </Swiper>
 </template>
 
 <style scoped>
-.artist-carousel {
-  padding-bottom: 56px;
-}
 .artist-slide {
   width: 100%;
 }
-.artist-photo > img {
-  height: 232px;
-}
-.artist-title {
-  font: 400 3rem/0.9 var(--font-display);
-  text-shadow: 0 1px 8px #0008;
-}
-.artist-caption {
+.artist-card {
   display: grid;
-  background: white;
-  padding: 0 12px 12px;
-  gap: 8px;
 }
-.artist-caption > p {
-  padding-left: 0;
+.artist-photo,
+.artist-name,
+.artist-more {
+  grid-area: 1 / 1;
 }
-.artist-carousel :deep(.swiper-pagination-bullet) {
-  border-radius: 0;
-  opacity: 1;
-  background: black;
+.artist-photo {
+  width: 100%;
+  aspect-ratio: 336 / 232;
+  object-fit: cover;
 }
-.artist-carousel :deep(.swiper-pagination-bullet-active) {
-  width: 16px;
-  background: var(--color-accent);
+.artist-name {
+  margin: 24px;
+  color: white;
+  font: 400 2rem/34px var(--font-display);
 }
-@media (max-width: 767px) {
-  .artist-carousel {
-    padding-bottom: 32px;
-  }
-  .artist-title {
-    top: 24px;
-    left: 24px;
-    font-size: 32px;
-  }
-  .artist-caption {
-    margin-top: 16px;
-    min-height: 96px;
-    padding: 24px;
-  }
-  .artist-caption > p {
-    display: -webkit-box;
-    overflow: hidden;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    padding: 0;
-    font-size: 16px;
-  }
-  .artist-caption .more {
-    position: absolute;
-    top: 189px;
-    right: 8px;
-  }
+.artist-bio {
+  margin-top: 16px;
+  padding: 24px;
+  background: rgb(255 255 255 / 85%);
+}
+.artist-more {
+  align-self: end;
+  justify-self: end;
+  margin: 8px;
 }
 @media (min-width: 768px) {
   .artist-slide {
-    width: min(636px, 58%);
-    align-self: center;
+    width: 20%;
+    aspect-ratio: calc(0.2 / 0.75 * 636) / 439;
   }
-  .artist-photo > img {
-    height: clamp(260px, 33vw, 439px);
-  }
-  .artist-title {
-    font-size: clamp(3rem, 6vw, 5rem);
-  }
-  .artist-caption {
+  .artist-card {
     position: absolute;
-    inset: auto 24px 24px;
-    grid-template-columns: 1fr auto;
-    align-items: end;
-    background: transparent;
-    padding: 0;
+    top: 50%;
+    left: 50%;
+    width: 100%;
+    height: calc(262 / 439 * 100%);
+    grid-template-rows: minmax(0, 1fr);
+    translate: -50% -50%;
+    transition:
+      width 300ms ease-out,
+      height 300ms ease-out;
   }
-  .artist-caption > p {
-    padding-left: 24px;
+  .swiper-slide-active .artist-card {
+    width: 375%;
+    height: 100%;
   }
-  .artist-slide:not(.swiper-slide-active) .artist-photo > img {
-    height: clamp(170px, 20vw, 262px);
+  .artist-photo {
+    height: 100%;
+    min-height: 0;
+    aspect-ratio: auto;
+    transition: filter 300ms ease-out;
+  }
+  .artist-name {
+    max-width: 258px;
+    font-size: 5rem;
+    line-height: 85px;
+  }
+  .artist-bio {
+    position: absolute;
+    bottom: 24px;
+    left: 24px;
+    width: 307px;
+    margin-top: 0;
+  }
+  .artist-more {
+    margin: 24px;
+  }
+  .artist-slide:not(.swiper-slide-active) {
+    cursor: pointer;
+  }
+  .artist-slide:not(.swiper-slide-active) .artist-photo {
     filter: grayscale(1);
   }
-  .artist-slide:not(.swiper-slide-active) .artist-title,
-  .artist-slide:not(.swiper-slide-active) .artist-caption {
+  .artist-slide:not(.swiper-slide-active)
+    :is(.artist-name, .artist-bio, .artist-more) {
     visibility: hidden;
+  }
+}
+@media (min-width: 1280px) {
+  .artist-slide {
+    width: calc(306 / 1296 * 100%);
+    aspect-ratio: 306 / 439;
+  }
+  .swiper-slide-active .artist-card {
+    width: calc(636 / 306 * 100%);
   }
 }
 </style>

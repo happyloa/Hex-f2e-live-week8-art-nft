@@ -7,6 +7,7 @@ export default defineNuxtConfig({
   css: ["~/assets/css/main.css"],
   vite: { plugins: [tailwindcss()] },
   app: {
+    pageTransition: { name: "page", mode: "out-in" },
     head: {
       htmlAttrs: { lang: "zh-Hant" },
       titleTemplate: "%s｜ART NFT",

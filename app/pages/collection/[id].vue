@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { SlidersHorizontal, X } from "@lucide/vue";
 import {
   artistPath,
   artworks,
@@ -14,66 +13,43 @@ const route = useRoute();
 const router = useRouter();
 const collection = getCollection(String(route.params.id));
 if (!collection)
-  throw createError({ statusCode: 404, statusMessage: "找不到藝術品系列" });
+  throw createError({
+    statusCode: 404,
+    message: "找不到藝術品系列",
+    fatal: true,
+  });
 
 const artist = getArtist(collection.artist)!;
 useHead({ title: collection.name });
 const all = artworks.filter((item) => item.collection === collection.id);
-const labels = [
-  { label: "項目", index: 0 },
-  { label: "擁有者", index: 1 },
-  { label: "底價", index: 3 },
-  { label: "總額", index: 2 },
-];
-const availableSorts = ["latest", "price-asc", "price-desc", "name"];
+const showTraits = all.some((item) => item.traits);
+const stats = ["項目", "擁有者", "底價", "總額"].map((label, index) => ({
+  label,
+  value: collection.stats[index],
+  isPrice: label === "底價",
+}));
 const sorts = [
   { id: "latest", text: "最新上架" },
   { id: "price-asc", text: "價格由低到高" },
   { id: "price-desc", text: "價格由高到低" },
   { id: "name", text: "作品名稱" },
 ];
+const pageSize = { mobile: 8, desktop: 6 };
 
-const showBirdTraits = collection.id === "birds";
-const filtersFromUrl = () => readFilters(route.query, showBirdTraits);
-const applied = computed(filtersFromUrl);
-const draft = ref(filtersFromUrl());
+const applied = computed(() => readFilters(route.query));
+const draft = ref(readFilters(route.query));
 const filterOpen = ref(false);
 const filterError = ref("");
+let submitted = "";
 const showAll = ref(false);
-const pageSize = ref(6);
-const birdMobileCovers = [
-  "140 / 139",
-  "140 / 151",
-  "140 / 93",
-  "140 / 173",
-  "140 / 192",
-  "140 / 99",
-  "140 / 139",
-  "140 / 185",
-];
-let mobileViewport: MediaQueryList | undefined;
-
-function updatePageSize(viewport: MediaQueryList | MediaQueryListEvent) {
-  pageSize.value = viewport.matches ? birdMobileCovers.length : 6;
-}
-
-onMounted(() => {
-  if (!showBirdTraits) return;
-  mobileViewport = window.matchMedia("(max-width: 767px)");
-  updatePageSize(mobileViewport);
-  mobileViewport.addEventListener("change", updatePageSize);
-});
-
-onBeforeUnmount(() => {
-  mobileViewport?.removeEventListener("change", updatePageSize);
-});
+const resultCount = ref<HTMLElement>();
 
 const activeCount = computed(
   () => Object.values(filterQuery(applied.value)).filter(Boolean).length,
 );
 const sort = computed(() => {
   const current = queryText(route.query.sort);
-  return availableSorts.includes(current) ? current : "latest";
+  return sorts.some(({ id }) => id === current) ? current : "latest";
 });
 const results = computed(() => {
   const items = all.filter((item) => matchesFilters(item, applied.value));
@@ -83,49 +59,34 @@ const results = computed(() => {
     return items.sort((a, b) => b.price - a.price);
   if (sort.value === "name")
     return items.sort((a, b) => a.title.localeCompare(b.title, "zh-Hant"));
-  if (collection.id === "birds") {
-    const order = [
-      "penguin-like",
-      "two-birds",
-      "bird-gathering",
-      "joy-of-sharing",
-      "metal-bird",
-      "big-and-small",
-      "window-birds",
-      "little-birds",
-      "hurt-bird",
-      "branches",
-    ];
-    return items.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
-  }
   return items;
 });
-const visibleResults = computed(() =>
-  showBirdTraits && !showAll.value
-    ? results.value.slice(0, pageSize.value)
-    : results.value,
-);
-const canExpand = computed(
-  () => showBirdTraits && results.value.length > pageSize.value,
-);
-const mobileCovers = computed(() =>
-  showBirdTraits && !activeCount.value && sort.value === "latest"
-    ? birdMobileCovers
-    : undefined,
-);
 
-watch(results, () => {
-  showAll.value = false;
+// 還有作品沒顯示時，頁尾留白改放「顯示全部作品」。
+const hasMore = computed(() => ({
+  mobile: results.value.length > pageSize.mobile,
+  desktop: results.value.length > pageSize.desktop,
+}));
+
+// 自己送出的條件不必重設，才不會蓋掉換網址期間輸入的值。
+watch(applied, (filters) => {
+  const isOwnChange = JSON.stringify(filters) === submitted;
+  submitted = "";
+  if (!isOwnChange) resetDraft();
 });
 
-watch(applied, () => {
-  draft.value = filtersFromUrl();
+function resetDraft() {
+  draft.value = readFilters(route.query);
   filterError.value = "";
+}
+
+// 篩選視窗只在小螢幕出現。
+onBreakpoint(1024, () => {
+  filterOpen.value = false;
 });
 
 function openFilters() {
-  draft.value = filtersFromUrl();
-  filterError.value = "";
+  resetDraft();
   filterOpen.value = true;
 }
 
@@ -135,19 +96,23 @@ async function applyFilters() {
     filterError.value = "最低價格需小於或等於最高價格。";
     return;
   }
-  await router.push({ query: { ...route.query, ...filterQuery(draft.value) } });
   filterError.value = "";
   filterOpen.value = false;
+  const query = filterQuery(draft.value);
+  submitted = JSON.stringify(readFilters(query));
+  await router.replace({ query: { ...route.query, ...query } });
 }
 
-async function resetFilters() {
+// 清除按鈕會跟著消失，焦點改放在件數上。
+async function clearFilters() {
   draft.value = readFilters({});
   await applyFilters();
+  resultCount.value?.focus();
 }
 
 function changeSort(event: Event) {
-  const value = (event.target as HTMLSelectElement).value;
-  void router.push({
+  const { value } = event.target as HTMLSelectElement;
+  void router.replace({
     query: { ...route.query, sort: value === "latest" ? undefined : value },
   });
 }
@@ -155,310 +120,247 @@ function changeSort(event: Event) {
 
 <template>
   <div
-    class="site-shell page-space collection-layout"
-    :class="{ 'has-expand-button': canExpand }"
+    class="site-shell page-space layout"
+    :class="{
+      'max-md:pb-0': hasMore.mobile,
+      'md:pb-0': hasMore.desktop,
+    }"
   >
     <aside class="hidden self-start lg:block" aria-label="系列作品篩選">
-      <form class="panel" @submit.prevent="applyFilters">
-        <CollectionFilters v-model="draft" :show-bird-traits="showBirdTraits" />
-        <p v-if="filterError" class="px-4 pt-3 text-sm text-down" role="alert">
-          {{ filterError }}
-        </p>
-        <div class="flex gap-3 p-4">
-          <button
-            type="button"
-            class="choice flex-1 hover:bg-paper"
-            @click="resetFilters"
-          >
-            清除
-          </button>
-          <button type="submit" class="action flex-1">確認</button>
-        </div>
+      <form
+        class="bg-white outline -outline-offset-1"
+        @change="applyFilters"
+        @submit.prevent="applyFilters"
+      >
+        <CollectionFilters
+          v-model="draft"
+          :show-traits="showTraits"
+          :error="filterError"
+        />
       </form>
     </aside>
     <div class="min-w-0">
-      <header class="panel collection-header p-5 md:p-8">
-        <div class="collection-intro">
+      <header class="intro">
+        <div>
           <NuxtLink
             :to="artistPath(artist.id)"
-            class="collection-artist inline-flex items-center gap-2 font-display text-lg hover:underline"
+            class="inline-flex items-center gap-4 align-top font-display text-base/4.25 hover:underline"
           >
             <ArtPicture
               :name="artist.image"
               class="size-8 rounded-full object-cover"
-              sizes="32px"
+              sizes="48px"
             />{{ artist.name }}
           </NuxtLink>
-          <h1 class="mt-3 text-3xl font-bold md:text-5xl">
-            {{ collection.name }}
-          </h1>
-          <p class="collection-description mt-4 max-w-165 leading-7">
-            {{ collection.description }}
-          </p>
+          <h1 class="mt-1 text-3xl font-bold">{{ collection.name }}</h1>
+          <p class="mt-2">{{ collection.description }}</p>
         </div>
-        <dl
-          class="collection-stats mt-5 grid grid-cols-4 border border-ink text-center"
-        >
-          <div
-            v-for="{ label, index } in labels"
-            :key="label"
-            class="grid gap-1 border-l border-ink px-1 py-3 first:border-l-0"
-          >
-            <dt class="text-sm font-bold">{{ label }}</dt>
-            <dd class="font-display text-xl md:text-2xl">
-              {{ collection.stats[index] }}
+        <dl class="panel stats">
+          <div v-for="stat in stats" :key="stat.label">
+            <dt class="text-sm md:text-base">{{ stat.label }}</dt>
+            <dd class="font-display text-xl/[21px] md:text-2xl/[25px]">
+              <AppIcon v-if="stat.isPrice" name="ethereum" class="h-[15px]" />
+              {{ stat.value }}
             </dd>
           </div>
         </dl>
       </header>
-      <div
-        class="collection-toolbar my-5 flex items-center justify-between gap-3"
-      >
-        <p role="status" class="text-sm max-md:sr-only lg:sr-only">
+      <div class="toolbar">
+        <p
+          ref="resultCount"
+          role="status"
+          tabindex="-1"
+          :class="{ 'sr-only focus-visible:not-sr-only': !activeCount }"
+        >
           {{ results.length }} 件作品
         </p>
-        <label>
+        <button
+          v-if="activeCount"
+          type="button"
+          class="underline underline-offset-4 hover:text-accent"
+          @click="clearFilters"
+        >
+          清除篩選
+        </button>
+        <label class="sort choice">
           <span class="sr-only">作品排序</span>
-          <select :value="sort" class="choice" @change="changeSort">
+          <select :value="sort" @change="changeSort">
             <option v-for="item in sorts" :key="item.id" :value="item.id">
               {{ item.text }}
             </option>
           </select>
+          <AppIcon name="sort" class="pointer-events-none" />
         </label>
       </div>
       <ArtGallery
         v-if="results.length"
         id="collection-results"
-        :items="visibleResults"
+        :items="results"
         :columns="3"
-        class="collection-gallery"
-        :mobile-covers="mobileCovers"
-        :limit-mobile-covers="false"
-        :price-currency="
-          applied.currency === 'BNB' ? applied.currency : undefined
-        "
+        :limit="showAll ? undefined : pageSize"
+        :price-currency="applied.currency === 'BNB' ? 'BNB' : undefined"
       />
       <div v-else class="panel p-8 text-center">
         <p class="mb-4">沒有符合篩選條件的作品。</p>
-        <button type="button" class="more" @click="resetFilters">
+        <button type="button" class="more" @click="clearFilters">
           清除條件
         </button>
       </div>
-      <div v-if="canExpand" class="mt-1 text-center md:mt-5 lg:mt-3">
+      <div
+        v-if="hasMore.desktop"
+        class="show-all"
+        :class="{ 'max-md:hidden': !hasMore.mobile }"
+      >
         <button
           type="button"
-          class="more max-md:min-h-8"
+          class="more"
           aria-controls="collection-results"
           :aria-expanded="showAll"
           @click="showAll = !showAll"
         >
-          {{
-            showAll
-              ? "收合其他作品"
-              : `顯示其餘 ${results.length - pageSize} 件作品`
-          }}
+          {{ showAll ? "收合其他作品" : "顯示全部作品" }}
         </button>
       </div>
     </div>
-    <button
-      class="mobile-filter fixed bottom-4 left-1/2 z-10 flex min-h-12 -translate-x-1/2 items-center gap-2 border border-black bg-black px-5 py-2 font-bold text-white lg:hidden"
-      type="button"
-      @click="openFilters"
-    >
-      <SlidersHorizontal
-        :size="17"
-        class="hidden md:block"
-        aria-hidden="true"
-      />篩選條件
-      <span v-if="activeCount" class="font-display text-xl">{{
-        activeCount
-      }}</span>
+    <button class="filter-trigger" type="button" @click="openFilters">
+      篩選條件
+      <span v-if="activeCount" class="font-display">{{ activeCount }}</span>
     </button>
-    <AppDialog :open="filterOpen" label="篩選條件" @close="filterOpen = false">
-      <form
-        class="flex min-h-dvh flex-col md:min-h-0"
-        @submit.prevent="applyFilters"
-      >
-        <header class="relative border-b border-ink px-12 py-4 text-center">
-          <h2 class="text-xl">篩選條件</h2>
-          <button
-            type="button"
-            aria-label="關閉篩選"
-            class="absolute top-1/2 right-2 grid size-9 -translate-y-1/2 place-items-center"
-            @click="filterOpen = false"
-          >
-            <X :size="23" aria-hidden="true" />
-          </button>
-        </header>
-        <CollectionFilters v-model="draft" :show-bird-traits="showBirdTraits" />
-        <p v-if="filterError" class="px-4 pt-3 text-sm text-down" role="alert">
-          {{ filterError }}
-        </p>
-        <div class="sticky bottom-0 mt-auto grid border-t border-ink bg-white">
-          <button
-            type="button"
-            class="justify-self-center px-4 py-2 text-sm underline"
-            @click="resetFilters"
-          >
-            清除
-          </button>
-          <button type="submit" class="action w-full">確認</button>
-        </div>
+    <AppDialog :open="filterOpen" title="篩選條件" @close="filterOpen = false">
+      <form class="flex flex-1 flex-col" @submit.prevent="applyFilters">
+        <CollectionFilters
+          v-model="draft"
+          :show-traits="showTraits"
+          :error="filterError"
+        />
+        <button
+          type="submit"
+          class="action sticky bottom-0 mt-auto h-12 w-full"
+        >
+          確認
+        </button>
       </form>
     </AppDialog>
   </div>
 </template>
 
 <style scoped>
-@media (max-width: 767px) {
-  .collection-layout.has-expand-button {
-    padding-bottom: 4px;
-  }
-  .collection-header {
-    padding: 0;
-    border: 0;
-    background: transparent;
-  }
-  .collection-artist {
-    display: flex;
-    width: fit-content;
-    gap: 16px;
-    font-size: 16px;
-  }
-  .collection-intro h1 {
-    margin-top: 4px;
-    font-size: 32px;
-    line-height: 48px;
-  }
-  .collection-description {
-    margin-top: 6px;
-    line-height: 24px;
-  }
-  .collection-stats {
-    margin-top: 16px;
-    background: white;
-    text-align: left;
-  }
-  .collection-stats > div {
-    min-width: 0;
-    min-height: 75px;
-    align-content: start;
-    padding: 4px 7px;
-  }
-  .collection-stats dt {
-    font-weight: 400;
-  }
-  .collection-toolbar {
-    justify-content: flex-end;
-    margin-block: 40px 24px;
-  }
-  .collection-toolbar select {
-    width: 156px;
-    min-height: 40px;
-  }
-  .collection-gallery.art-gallery {
-    --gap: 24px;
-    row-gap: 16px;
-  }
-  .collection-gallery.is-masonry:not(.mobile-covers) :deep(.gallery-item) {
-    margin-bottom: 16px;
-  }
-  .collection-gallery.mobile-covers :deep(.art-label h3) {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .mobile-filter {
-    min-width: 171px;
-    min-height: 40px;
-    justify-content: center;
-    padding-block: 4px;
-  }
+.stats {
+  display: grid;
+  height: 77px;
+  margin-top: 16px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
-
-@media (min-width: 1024px) {
-  .collection-layout {
-    display: grid;
-    grid-template-columns: minmax(225px, 306fr) minmax(0, 966fr);
-    gap: 24px;
-    padding-bottom: 32px;
+.stats > div {
+  position: relative;
+  display: grid;
+  padding-top: 15px;
+  justify-items: center;
+  align-content: start;
+  gap: 4px;
+}
+/* 欄位之間只有上下兩段短分隔線 */
+.stats > div + div::before {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 1px;
+  background:
+    linear-gradient(var(--color-ink) 0 0) top / 1px 20px no-repeat,
+    linear-gradient(var(--color-ink) 0 0) bottom / 1px 20px no-repeat;
+  content: "";
+}
+.stats dd {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.toolbar {
+  display: flex;
+  margin-block: 40px 24px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.sort {
+  position: relative;
+  display: flex;
+  min-width: 156px;
+  margin-left: auto;
+  align-items: center;
+}
+.sort > select {
+  height: 100%;
+  flex: 1;
+  appearance: none;
+  padding: 0 53px 0 37px;
+  field-sizing: content;
+}
+.sort > svg {
+  position: absolute;
+  right: 37px;
+}
+.show-all {
+  display: flex;
+  height: 40px;
+  align-items: center;
+  justify-content: center;
+}
+.filter-trigger {
+  position: fixed;
+  z-index: 10;
+  bottom: 16px;
+  left: calc(50% - var(--scrollbar-gap, 0px) / 2);
+  display: flex;
+  width: 171px;
+  height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  background: var(--color-ink);
+  color: white;
+  translate: -50%;
+}
+@media (min-width: 768px) {
+  .stats {
+    height: 92px;
   }
-  .collection-header {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, min(45%, 418px));
-    align-items: start;
-    gap: 24px;
-    min-height: 138px;
-    padding: 0;
-    border: 0;
-    background: transparent;
+  .stats > div {
+    gap: 10px;
   }
-  .collection-artist {
-    display: flex;
-    width: fit-content;
-    gap: 16px;
-    font-size: 16px;
-  }
-  .collection-intro h1 {
-    margin-top: 4px;
-    font-size: 32px;
-    line-height: 48px;
-  }
-  .collection-description {
-    margin-top: 6px;
-    line-height: 24px;
-  }
-  .collection-stats {
-    margin-top: 46px;
-    background: white;
-    text-align: left;
-  }
-  .collection-stats > div {
-    min-width: 0;
-    min-height: 90px;
-    gap: 0;
-    padding: 0;
-  }
-  .collection-stats dt {
-    padding: 12px 6px 0;
-    font-size: 16px;
-    font-weight: 400;
-  }
-  .collection-stats dd {
-    align-self: end;
-    border-bottom: 1px solid;
-    padding: 0 6px 1px;
-  }
-  .collection-toolbar {
-    justify-content: flex-end;
+  .toolbar {
     margin-block: 40px;
   }
-  .collection-toolbar select {
-    min-width: 128px;
-    min-height: 40px;
+  .sort {
+    min-width: 0;
   }
-  .collection-gallery.is-masonry :deep(.gallery-item) {
-    margin-bottom: 0;
-    padding-bottom: var(--collection-row-gap);
+  .sort > select {
+    padding: 0 39px 0 23px;
   }
-  .collection-gallery.is-masonry {
-    --collection-row-gap: 47px;
+  .sort > svg {
+    right: 23px;
   }
-  .has-expand-button .collection-gallery.is-masonry {
-    margin-bottom: calc(-1 * var(--collection-row-gap));
+  .show-all {
+    height: 80px;
   }
-  .collection-gallery :deep(.art-hover) {
-    gap: 16px;
-    padding: 32px;
+}
+@media (min-width: 1024px) {
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(258px, 306fr) minmax(0, 966fr);
+    gap: 24px;
   }
-  .collection-gallery :deep(.art-hover::after) {
-    position: absolute;
-    inset: 16px;
-    border: 1px solid rgb(255 255 255 / 60%);
-    content: "";
+  .filter-trigger {
+    display: none;
   }
-  .collection-gallery :deep(.art-hover .more) {
-    min-width: min(132px, 100%);
+}
+@media (min-width: 1280px) {
+  .intro {
+    display: grid;
+    align-items: end;
+    grid-template-columns: minmax(0, 526fr) minmax(0, 418fr);
+    gap: 22px;
   }
 }
 </style>

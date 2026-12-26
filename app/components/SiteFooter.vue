@@ -1,7 +1,7 @@
 <template>
-  <footer
-    class="grid min-h-20 place-content-center border-t-[7px] border-double border-ink py-5 text-center"
-  >
-    © ART NFT. All Rights Reserved
+  <footer class="border-t border-ink pt-[5px] text-center">
+    <p class="border-t-4 border-ink pt-5.5 pb-6">
+      © ART NFT. All Rights Reserved
+    </p>
   </footer>
 </template>

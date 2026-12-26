@@ -1,155 +1,157 @@
 <script setup lang="ts">
-import { ChevronDown } from "@lucide/vue";
-import { birdColors, birdTypes, networks, statuses } from "~/data/catalog";
-import { demoBnbPerEth, priceCurrencies } from "~/data/filters";
+import {
+  demoBnbPerEth,
+  listingGroups,
+  priceCurrencies,
+  traitGroups,
+} from "~/data/filters";
 import type { Filters } from "~/data/filters";
 
 const filters = defineModel<Filters>({ required: true });
-defineProps<{ showBirdTraits: boolean }>();
+defineProps<{ showTraits: boolean; error: string }>();
+const id = useId();
 </script>
 
 <template>
-  <div class="filter-list">
-    <details open>
-      <summary>網路<ChevronDown :size="16" aria-hidden="true" /></summary>
-      <label v-for="network in networks" :key="network" class="check-option">
-        {{ network }}
-        <input v-model="filters.network" type="checkbox" :value="network" />
-      </label>
-    </details>
-    <details open>
-      <summary>狀態<ChevronDown :size="16" aria-hidden="true" /></summary>
-      <label v-for="status in statuses" :key="status" class="check-option">
-        {{ status }}
-        <input v-model="filters.status" type="checkbox" :value="status" />
-      </label>
-    </details>
-    <details open>
-      <summary>價格<ChevronDown :size="16" aria-hidden="true" /></summary>
-      <div
-        class="grid grid-cols-[auto_minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 py-1"
-      >
-        <label>
-          <span class="sr-only">價格幣別</span>
-          <select v-model="filters.currency" class="choice currency-choice">
-            <option v-for="currency in priceCurrencies" :key="currency">
-              {{ currency }}
-            </option>
-          </select>
-        </label>
-        <label>
-          <span class="sr-only">最低價格</span>
-          <input
-            v-model.number="filters.min"
-            class="choice w-full"
-            type="number"
-            min="0"
-            step="any"
-            placeholder="最低"
-          />
-        </label>
-        <span aria-hidden="true">－</span>
-        <label>
-          <span class="sr-only">最高價格</span>
-          <input
-            v-model.number="filters.max"
-            class="choice w-full"
-            type="number"
-            min="0"
-            step="any"
-            placeholder="最高"
-          />
+  <div class="filters">
+    <AppDisclosure
+      v-for="group in listingGroups"
+      :key="group.key"
+      :title="group.title"
+      open
+      class="filter-section"
+    >
+      <div class="option-list">
+        <label v-for="option in group.options" :key="option" class="option">
+          {{ option }}
+          <input v-model="filters[group.key]" type="checkbox" :value="option" />
         </label>
       </div>
-      <p
-        v-if="filters.currency === 'BNB'"
-        class="mt-2 text-xs text-neutral-700"
-      >
-        示範換算 1 ETH = {{ demoBnbPerEth }} BNB
-      </p>
-    </details>
-    <details v-if="showBirdTraits" open>
-      <summary>屬性<ChevronDown :size="16" aria-hidden="true" /></summary>
-      <p class="my-2 font-bold">品種</p>
-      <label v-for="species in birdTypes" :key="species" class="check-option">
-        {{ species }}
-        <input v-model="filters.species" type="checkbox" :value="species" />
-      </label>
-      <label class="select-option">
-        <span>鳥的數量</span>
-        <select v-model="filters.birds" class="choice">
-          <option value="">全部</option>
-          <option v-for="count in 4" :key="count" :value="String(count)">
-            {{ count }} 隻
+    </AppDisclosure>
+    <AppDisclosure title="價格" open class="filter-section">
+      <div class="flex items-center gap-2 pt-4">
+        <select
+          v-model="filters.currency"
+          class="choice currency"
+          aria-label="價格幣別"
+        >
+          <option v-for="currency in priceCurrencies" :key="currency">
+            {{ currency }}
           </option>
         </select>
-      </label>
-      <label class="select-option">
-        <span>是否有花草</span>
-        <select v-model="filters.flowers" class="choice">
-          <option value="">全部</option>
-          <option value="yes">有</option>
-          <option value="no">無</option>
-        </select>
-      </label>
-      <label class="select-option">
-        <span>鳥的顏色</span>
-        <select v-model="filters.color" class="choice">
-          <option value="">全部</option>
-          <option v-for="color in birdColors" :key="color">{{ color }}</option>
-        </select>
-      </label>
-    </details>
+        <input
+          v-model.number="filters.min"
+          class="choice price"
+          type="number"
+          min="0"
+          step="any"
+          aria-label="最低價格"
+          :aria-describedby="error ? `${id}-error` : undefined"
+        />
+        <span class="w-[15px] shrink-0" aria-hidden="true">－</span>
+        <input
+          v-model.number="filters.max"
+          class="choice price"
+          type="number"
+          min="0"
+          step="any"
+          aria-label="最高價格"
+          :aria-describedby="error ? `${id}-error` : undefined"
+        />
+      </div>
+      <p v-if="filters.currency === 'BNB'" class="mt-2 text-sm">
+        示範換算 1 ETH = {{ demoBnbPerEth }} BNB
+      </p>
+      <p
+        v-if="error"
+        :id="`${id}-error`"
+        class="mt-2 text-sm text-error"
+        role="alert"
+      >
+        {{ error }}
+      </p>
+    </AppDisclosure>
+    <div v-if="showTraits" class="filter-section grid gap-6">
+      <p class="font-bold text-muted">屬性</p>
+      <AppDisclosure
+        v-for="(group, index) in traitGroups"
+        :key="group.key"
+        :title="group.title"
+        :open="index === 0 || filters[group.key].length > 0"
+      >
+        <div class="option-list">
+          <label v-for="option in group.options" :key="option" class="option">
+            {{ option }}
+            <input
+              v-model="filters[group.key]"
+              type="checkbox"
+              :value="option"
+            />
+          </label>
+        </div>
+      </AppDisclosure>
+    </div>
   </div>
 </template>
 
 <style scoped>
-.filter-list > details {
-  border-bottom: 1px solid;
-  padding: 12px 16px;
+.filter-section {
+  margin-inline: 12px;
+  padding-block: 24px;
 }
-.filter-list > details > summary {
-  display: flex;
-  cursor: pointer;
-  list-style: none;
-  align-items: center;
-  justify-content: space-between;
+.filter-section:not(:last-child) {
+  border-bottom: 1px solid var(--color-muted);
+  padding-bottom: 23px;
+}
+.option-list {
+  display: grid;
   gap: 8px;
-  font-weight: 700;
+  padding-top: 16px;
 }
-.filter-list > details[open] > summary {
-  margin-bottom: 8px;
-}
-summary::-webkit-details-marker {
-  display: none;
-}
-details[open] > summary > svg {
-  rotate: 180deg;
-}
-.currency-choice.choice {
-  padding-right: 27px;
-  background-position: right 7px center;
-}
-.check-option {
+.option {
   display: flex;
-  min-height: 34px;
   cursor: pointer;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
 }
-.check-option input {
+.option input {
   width: 16px;
   height: 16px;
-  flex-shrink: 0;
-  accent-color: var(--color-ink);
+  cursor: pointer;
+  appearance: none;
+  border: 1px solid;
 }
-.select-option {
-  display: grid;
-  grid-template-columns: 1fr minmax(82px, 0.8fr);
-  align-items: center;
-  gap: 8px;
-  border-top: 1px solid #ddd;
-  padding-block: 8px;
+.option input:checked {
+  background: var(--color-ink)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='m2 7.3 3.4 3.4L12 4.1' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.currency,
+.price {
+  width: 73px;
+  min-width: 0;
+  padding-inline: 7px;
+}
+.currency {
+  appearance: none;
+  background: white
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 4'%3E%3Cpath d='m.7.7 2.8 2.7L6.3.7' fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    no-repeat right 7px center / 7px;
+}
+.price {
+  appearance: textfield;
+}
+.price::-webkit-inner-spin-button {
+  appearance: none;
+}
+@media (forced-colors: active) {
+  .option input {
+    appearance: auto;
+  }
+}
+@media (min-width: 1024px) {
+  .filter-section {
+    margin-inline: 0;
+    padding-inline: 24px;
+  }
 }
 </style>

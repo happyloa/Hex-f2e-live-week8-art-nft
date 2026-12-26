@@ -114,16 +114,6 @@
       "1440": "/images/art12.webp"
     }
   },
-  "art13": {
-    "src": "/images/art13.webp",
-    "width": 1440,
-    "height": 1700,
-    "variants": {
-      "480": "/images/art13-480.webp",
-      "960": "/images/art13-960.webp",
-      "1440": "/images/art13.webp"
-    }
-  },
   "art14": {
     "src": "/images/art14.webp",
     "width": 660,
@@ -149,15 +139,6 @@
     "variants": {
       "480": "/images/art16-480.webp",
       "660": "/images/art16.webp"
-    }
-  },
-  "art17": {
-    "src": "/images/art17.webp",
-    "width": 660,
-    "height": 895,
-    "variants": {
-      "480": "/images/art17-480.webp",
-      "660": "/images/art17.webp"
     }
   },
   "art19": {

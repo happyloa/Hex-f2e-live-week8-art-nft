@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { ArrowLeft, Menu, Search, Wallet, X } from "@lucide/vue";
 import { queryText } from "~/data/catalog";
 
+const menuOpen = defineModel<boolean>("menuOpen", { required: true });
 const route = useRoute();
 const { wallet, openWallet } = useWallet();
-const desktopInput = ref("");
-const mobileInput = ref<HTMLInputElement>();
-const mobile = ref<"search" | "menu">();
+const keyword = ref("");
+const searchOpen = ref(false);
+const searchInput = ref<HTMLInputElement>();
 const searchTrigger = ref<HTMLButtonElement>();
 const menuTrigger = ref<HTMLButtonElement>();
 const nav = [
@@ -17,97 +17,112 @@ const nav = [
 watch(
   () => route.fullPath,
   () => {
-    desktopInput.value = queryText(route.query.q);
-    mobile.value = undefined;
+    keyword.value = queryText(route.query.q);
+    searchOpen.value = false;
+    menuOpen.value = false;
   },
   { immediate: true },
 );
 
 async function search() {
-  const q = desktopInput.value.trim();
-  mobile.value = undefined;
+  const q = keyword.value.trim();
+  searchOpen.value = false;
   await navigateTo({ path: "/explore", query: q ? { q } : {} });
 }
 
 async function showSearch() {
-  mobile.value = "search";
+  menuOpen.value = false;
+  searchOpen.value = true;
   await nextTick();
-  mobileInput.value?.focus();
+  searchInput.value?.focus();
 }
 
-async function closeMobile() {
-  const trigger =
-    mobile.value === "search" ? searchTrigger.value : menuTrigger.value;
-  mobile.value = undefined;
+async function closeSearch() {
+  searchOpen.value = false;
   await nextTick();
-  trigger?.focus();
+  searchTrigger.value?.focus();
 }
 
+function toggleMenu() {
+  if (!menuOpen.value) keepScrollbarSpace();
+  menuOpen.value = !menuOpen.value;
+}
+
+function closeMenu() {
+  menuOpen.value = false;
+  menuTrigger.value?.focus();
+}
+
+// 先把焦點還給選單按鈕，錢包視窗關閉後才有地方可以回去。
 function walletFromMenu() {
-  mobile.value = undefined;
+  closeMenu();
   void openWallet();
 }
+
+// Safari 點擊按鈕不會移動焦點，所以在 window 監聽。
+function onKeydown(event: KeyboardEvent) {
+  if (event.key === "Escape" && menuOpen.value) closeMenu();
+}
+onMounted(() => window.addEventListener("keydown", onKeydown));
+onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
+
+onBreakpoint(768, () => {
+  menuOpen.value = false;
+});
 </script>
 
 <template>
-  <header
-    class="relative z-20 border-b border-ink bg-paper"
-    @keydown.esc="closeMobile"
-  >
-    <div
-      class="site-shell relative flex h-[49px] items-center justify-between md:h-[103px]"
-    >
+  <header class="relative z-20 h-[50px] border-b border-ink bg-paper md:h-26">
+    <div class="site-shell flex h-full items-center justify-between">
       <form
-        v-if="mobile === 'search'"
-        class="interface-enter absolute inset-0 flex items-center gap-3 md:hidden"
+        v-if="searchOpen"
+        class="mobile-search flex h-full w-full items-center md:hidden"
         role="search"
         @submit.prevent="search"
+        @keydown.esc="closeSearch"
       >
         <button
           type="button"
           aria-label="關閉搜尋"
-          class="grid size-10 shrink-0 place-items-center"
-          @click="closeMobile"
+          class="grid h-10 w-6 shrink-0 items-center"
+          @click="closeSearch"
         >
-          <ArrowLeft :size="22" aria-hidden="true" />
+          <AppIcon name="angle-left" />
         </button>
         <label class="sr-only" for="mobile-search"
           >搜尋作品名稱、藝術家名稱</label
         >
         <input
           id="mobile-search"
-          ref="mobileInput"
-          v-model="desktopInput"
-          class="min-w-0 flex-1 py-2 text-sm"
+          ref="searchInput"
+          v-model="keyword"
+          class="h-10 min-w-0 flex-1 text-sm outline-none"
           type="search"
           placeholder="搜尋作品名稱、藝術家名稱"
         />
-        <button
-          type="submit"
-          aria-label="搜尋"
-          class="grid size-10 shrink-0 place-items-center"
-        >
-          <Search :size="22" aria-hidden="true" />
+        <button type="submit" aria-label="搜尋" class="mobile-control">
+          <AppIcon name="search" />
         </button>
       </form>
       <NuxtLink
-        v-show="mobile !== 'search'"
         to="/"
         aria-label="ART NFT 首頁"
         class="shrink-0"
+        :class="{ 'max-md:hidden': searchOpen }"
+        @click="menuOpen = false"
       >
         <img
           src="/images/logo.svg"
           width="190"
           height="40"
           alt="ART NFT"
-          class="w-[114px] md:w-[190px]"
+          class="w-[85px] md:w-[190px]"
         />
       </NuxtLink>
       <div class="hidden h-full items-stretch md:flex">
         <form
           role="search"
-          class="flex w-[clamp(220px,30vw,432px)] items-center gap-3 border-l border-ink px-5 lg:px-10"
+          class="flex w-[clamp(220px,30vw,432px)] items-center gap-3 border-l border-ink pr-3 pl-5 lg:pr-10 lg:pl-[47px]"
           @submit.prevent="search"
         >
           <label class="sr-only" for="desktop-search"
@@ -115,17 +130,17 @@ function walletFromMenu() {
           >
           <input
             id="desktop-search"
-            v-model="desktopInput"
-            class="w-full min-w-0 py-2"
+            v-model="keyword"
+            class="w-full min-w-0 py-2 text-ellipsis"
             type="search"
             placeholder="搜尋作品名稱、藝術家名稱"
           />
           <button
-            class="grid size-10 shrink-0 place-items-center hover:text-accent-dark"
+            class="grid size-10 shrink-0 place-items-center transition-colors hover:text-accent"
             type="submit"
             aria-label="搜尋"
           >
-            <Search :size="24" :stroke-width="3" aria-hidden="true" />
+            <AppIcon name="search" class="size-[23.4px]" />
           </button>
         </form>
         <nav aria-label="主選單" class="flex">
@@ -133,77 +148,121 @@ function walletFromMenu() {
             v-for="item in nav"
             :key="item.to"
             :to="item.to"
-            class="grid w-23 place-items-center border-l border-ink font-bold hover:bg-white lg:w-32"
+            class="grid w-23 place-items-center border-l border-ink font-bold transition-colors hover:text-accent lg:w-32"
             >{{ item.label }}</NuxtLink
           >
         </nav>
         <button
-          class="grid w-15 place-items-center border-l border-ink hover:bg-white lg:w-[76px]"
-          :aria-label="wallet ? '管理錢包示範' : '連結錢包'"
+          class="grid w-13 items-center justify-items-end border-l border-ink transition-colors hover:text-accent lg:w-[75px]"
+          :class="{ 'text-accent': wallet }"
+          :aria-label="wallet ? '管理錢包' : '連結錢包'"
           type="button"
           @click="openWallet"
         >
-          <Wallet
-            :size="27"
-            :stroke-width="2.8"
-            aria-hidden="true"
-            :class="{ 'text-accent-dark': wallet }"
-          />
+          <AppIcon name="wallet" class="h-6 w-[27px]" />
         </button>
       </div>
-      <div v-show="mobile !== 'search'" class="flex items-center md:hidden">
+      <div
+        class="flex gap-[5px] md:hidden"
+        :class="{ 'max-md:hidden': searchOpen }"
+      >
         <button
           ref="searchTrigger"
-          class="grid size-10 place-items-center"
+          class="mobile-control"
           type="button"
           aria-label="開啟搜尋"
           @click="showSearch"
         >
-          <Search :size="22" aria-hidden="true" />
+          <AppIcon name="search" />
         </button>
         <button
           ref="menuTrigger"
-          class="grid size-10 place-items-center"
+          class="mobile-control"
           type="button"
-          :aria-label="mobile === 'menu' ? '關閉選單' : '開啟選單'"
-          :aria-expanded="mobile === 'menu'"
+          :aria-label="menuOpen ? '關閉選單' : '開啟選單'"
+          :aria-expanded="menuOpen"
           aria-controls="mobile-menu"
-          @click="mobile === 'menu' ? closeMobile() : (mobile = 'menu')"
+          @click="toggleMenu"
         >
-          <X v-if="mobile === 'menu'" :size="24" aria-hidden="true" />
-          <Menu v-else :size="24" aria-hidden="true" />
+          <AppIcon :name="menuOpen ? 'close' : 'menu'" />
         </button>
       </div>
     </div>
-    <button
-      v-if="mobile === 'menu'"
-      type="button"
-      tabindex="-1"
-      aria-label="關閉選單"
-      class="fixed inset-x-0 top-[50px] bottom-0 bg-black/50 md:hidden"
-      @click="closeMobile"
-    />
-    <nav
-      id="mobile-menu"
-      v-show="mobile === 'menu'"
-      class="interface-enter absolute inset-x-0 top-full z-10 grid bg-white px-3 pb-5 text-center font-bold md:hidden!"
-      aria-label="行動版主選單"
-    >
-      <NuxtLink
-        v-for="item in nav"
-        :key="item.to"
-        :to="item.to"
-        class="border-b border-ink py-4 hover:bg-paper"
-        @click="mobile = undefined"
-        >{{ item.label }}</NuxtLink
+    <Transition name="menu" :duration="300">
+      <div
+        v-show="menuOpen"
+        id="mobile-menu"
+        :data-open="menuOpen || undefined"
+        class="menu absolute top-full left-0 h-dvh overflow-hidden md:hidden"
       >
-      <button
-        class="action mx-auto mt-5 w-full max-w-[336px]"
-        type="button"
-        @click="walletFromMenu"
-      >
-        {{ wallet ? "管理錢包示範" : "連結錢包" }}
-      </button>
-    </nav>
+        <div class="menu-overlay" aria-hidden="true" @click="closeMenu" />
+        <nav
+          class="menu-panel relative overflow-y-auto bg-white px-3 pb-6 text-center text-lg"
+          aria-label="行動版主選單"
+        >
+          <NuxtLink
+            v-for="item in nav"
+            :key="item.to"
+            :to="item.to"
+            class="block border-ink pt-6 pb-[23px] font-bold not-last-of-type:border-b last-of-type:pb-[25px] hover:text-accent"
+            @click="closeMenu"
+            >{{ item.label }}</NuxtLink
+          >
+          <button class="action w-full" type="button" @click="walletFromMenu">
+            {{ wallet ? "管理錢包" : "連結錢包" }}
+          </button>
+        </nav>
+      </div>
+    </Transition>
   </header>
 </template>
+
+<style scoped>
+.mobile-control {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-items: end;
+}
+.mobile-search {
+  animation: search-enter 300ms ease-out;
+}
+@keyframes search-enter {
+  from {
+    opacity: 0;
+    translate: 24px 0;
+  }
+}
+.menu {
+  right: calc(-1 * var(--scrollbar-gap, 0px));
+}
+.menu-panel {
+  max-height: calc(100dvh - 50px);
+}
+.menu-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / 65%);
+}
+.menu-leave-active {
+  pointer-events: none;
+}
+.menu-enter-active .menu-panel,
+.menu-leave-active .menu-panel {
+  transition: translate 300ms ease-out;
+}
+.menu-enter-active .menu-overlay,
+.menu-leave-active .menu-overlay {
+  transition: opacity 300ms ease-out;
+}
+.menu-enter-from .menu-panel,
+.menu-leave-to .menu-panel {
+  translate: 0 -100%;
+}
+.menu-enter-from .menu-overlay,
+.menu-leave-to .menu-overlay {
+  opacity: 0;
+}
+</style>

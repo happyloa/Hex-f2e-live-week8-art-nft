@@ -14,34 +14,41 @@ definePageMeta({ key: (route) => route.path });
 const route = useRoute();
 const artist = getArtist(String(route.params.id));
 if (!artist)
-  throw createError({ statusCode: 404, statusMessage: "找不到藝術家" });
+  throw createError({
+    statusCode: 404,
+    message: "找不到藝術家",
+    fatal: true,
+  });
 
 useHead({ title: artist.name });
 const showCollection = computed(
   () => queryText(route.query.tab) === "collection",
 );
-const stats = ["販售中", "地板價格", "7 日成交", "30 日成交"];
-const socialMarks = ["discord", "facebook", "website", "twitter"] as const;
-const seriesCovers: Record<string, string> = {
-  flowers: "flower-letter",
-  birds: "hurt-bird",
-};
+const tabs = computed(() => [
+  {
+    english: "Art Works",
+    label: "系列作品",
+    to: { path: route.path },
+    active: !showCollection.value,
+  },
+  {
+    english: "Collection",
+    label: "收藏品",
+    to: { path: route.path, query: { tab: "collection" } },
+    active: showCollection.value,
+  },
+]);
+const statLabels = ["販售中", "地板價格", "7 日成交", "30 日成交"];
+const socialIcons = ["discord", "facebook", "website", "twitter"] as const;
 const individualWorks = artworks.filter(
   (item) => item.artist === artist.id && !item.collection,
 );
 const series = collections
   .filter((item) => item.artist === artist.id)
-  .sort((a, b) => (a.id === "flowers" ? -1 : b.id === "flowers" ? 1 : 0))
   .map((item) => ({
     ...item,
-    artwork: artworks
-      .filter((artwork) => artwork.collection === item.id)
-      .sort(
-        (a, b) =>
-          Number(b.id === seriesCovers[item.id]) -
-          Number(a.id === seriesCovers[item.id]),
-      )
-      .slice(0, 4),
+    name: item.cardName ?? item.name,
+    works: item.covers.map((id) => getArtwork(id)!),
   }));
 const collected =
   artist.id === "michael"
@@ -52,316 +59,265 @@ const collected =
 </script>
 
 <template>
-  <div class="site-shell page-space artist-page">
+  <div class="site-shell page-space">
     <section
-      class="artist-profile"
-      :class="{ 'without-stats': !artist.stats }"
-      aria-labelledby="artist-title"
+      class="grid gap-4 lg:gap-6"
+      :class="{ 'with-stats': artist.stats }"
     >
-      <ArtPicture
-        :name="artist.image"
-        :alt="artist.stats ? artist.name : ''"
-        priority
-        class="panel artist-photo h-full min-h-60 w-full object-cover"
-        sizes="(min-width: 1024px) 416px, 100vw"
-      />
-      <div
-        class="panel artist-bio border-t-0 p-5 lg:border-t lg:border-l-0 lg:p-8"
-      >
-        <div class="flex flex-wrap items-center justify-between gap-x-2">
-          <h1 id="artist-title" class="font-display text-5xl md:text-6xl">
-            {{ artist.name }}
-          </h1>
-          <div
-            v-if="artist.id === 'michael'"
-            class="artist-social"
-            aria-hidden="true"
-          >
-            <svg
-              v-for="mark in socialMarks"
-              :key="mark"
-              :class="'social-' + mark"
+      <div class="panel profile">
+        <ArtPicture
+          :name="artist.image"
+          :alt="artist.stats ? artist.name : ''"
+          priority
+          class="profile-photo"
+          sizes="(min-width: 1024px) 416px, 100vw"
+        />
+        <div class="profile-copy">
+          <div class="flex items-center justify-between gap-2">
+            <h1 class="font-display text-3xl/8.5 md:text-5xl/12.5">
+              {{ artist.name }}
+            </h1>
+            <div
+              v-if="artist.id === 'michael'"
+              class="flex gap-2"
+              aria-hidden="true"
             >
-              <use :href="'/images/artist-social.svg#' + mark" />
-            </svg>
+              <AppIcon v-for="icon in socialIcons" :key="icon" :name="icon" />
+            </div>
           </div>
+          <p
+            v-if="artist.address"
+            class="mt-2 font-display text-base/4.25 md:mt-4"
+          >
+            {{ artist.address }}
+          </p>
+          <p v-if="artist.bio" class="mt-[25px]">{{ artist.bio }}</p>
         </div>
-        <p
-          v-if="artist.address"
-          class="artist-address mt-3 font-display text-lg"
-        >
-          {{ artist.address }}
-        </p>
-        <p v-if="artist.bio" class="artist-description mt-4 leading-7">
-          {{ artist.bio }}
-        </p>
       </div>
-      <dl
-        v-if="artist.stats"
-        class="panel artist-stats grid grid-cols-2 divide-x divide-y divide-ink text-center"
-      >
-        <div
-          v-for="(label, index) in stats"
-          :key="label"
-          class="grid content-center gap-1 px-2 py-3 md:py-4"
-        >
-          <dt class="text-sm font-bold">{{ label }}</dt>
-          <dd class="font-display text-2xl">
-            {{ artist.stats?.[index] }}
-            <span v-if="index" class="text-sm">ETH</span>
+      <dl v-if="artist.stats" class="panel stats">
+        <div v-for="(label, index) in statLabels" :key="label">
+          <dt class="font-bold">{{ label }}</dt>
+          <dd class="font-display text-3xl/8.5">
+            {{ artist.stats[index] }}
+            <span v-if="index" class="text-2xl/8.5">ETH</span>
           </dd>
         </div>
       </dl>
     </section>
-    <nav
-      class="artist-tabs mt-8 flex border-b border-ink md:mt-12"
-      aria-label="藝術家內容"
-    >
+    <nav class="tabs" aria-label="藝術家內容">
       <NuxtLink
-        :to="{ path: route.path }"
-        :aria-current="!showCollection ? 'page' : undefined"
-        class="artist-tab"
-        :class="{ active: !showCollection }"
-        >Art Works <span class="sr-only">系列作品</span></NuxtLink
+        v-for="tab in tabs"
+        :key="tab.label"
+        :to="tab.to"
+        :aria-current="tab.active ? 'page' : undefined"
+        class="tab"
+        :class="{ active: tab.active }"
       >
-      <NuxtLink
-        :to="{ path: route.path, query: { tab: 'collection' } }"
-        :aria-current="showCollection ? 'page' : undefined"
-        class="artist-tab"
-        :class="{ active: showCollection }"
-        >Collection <span class="sr-only">收藏品</span></NuxtLink
-      >
+        <span class="font-display text-3xl/8.5 md:text-5xl/12.5">{{
+          tab.english
+        }}</span>
+        <span class="text-xl font-bold max-md:sr-only">{{ tab.label }}</span>
+      </NuxtLink>
     </nav>
-    <ArtGallery
-      v-if="showCollection && collected.length"
-      :items="collected"
-      class="mt-6 md:mt-10"
-    />
-    <div v-else-if="showCollection" class="panel mt-6 p-6 text-center">
+    <ArtGallery v-if="showCollection && collected.length" :items="collected" />
+    <div v-else-if="showCollection" class="panel p-6 text-center">
       <p>目前沒有收藏品。</p>
       <NuxtLink to="/explore" class="more mt-4">探索作品</NuxtLink>
     </div>
-    <section
-      v-else-if="individualWorks.length"
-      class="mt-6 md:mt-10"
-      aria-labelledby="individual-works"
-    >
-      <h2 id="individual-works" class="mb-4 text-xl font-bold">作品</h2>
-      <ArtGallery :items="individualWorks" />
-    </section>
-    <section
-      v-else
-      class="mt-6 grid gap-4 md:mt-10 md:gap-14"
-      aria-label="作品系列"
-    >
+    <ArtGallery v-else-if="individualWorks.length" :items="individualWorks" />
+    <div v-else class="grid gap-4 md:gap-10">
       <article
         v-for="item in series"
         :key="item.id"
         v-reveal
-        class="panel series-card relative grid gap-y-4 p-5 lg:p-8"
-        :class="{ 'bird-series': item.id === 'birds' }"
+        class="series-card"
       >
-        <div class="series-copy max-w-[820px]">
-          <h2 class="text-2xl font-bold">
-            {{ item.id === "birds" ? "我家窗前的鳥" : item.name }}
-          </h2>
-          <p class="mt-3">{{ item.description }}</p>
+        <div class="series-copy">
+          <h2 class="text-2xl font-bold">{{ item.name }}</h2>
+          <p class="mt-4">{{ item.description }}</p>
         </div>
-        <div class="series-art grid gap-3 md:grid-cols-4 md:gap-6">
+        <div class="series-art">
           <NuxtLink
-            v-for="(work, index) in item.artwork"
+            v-for="work in item.works"
             :key="work.id"
             :to="artPath(work.id)"
-            class="series-frame bg-white"
-            :class="{ 'hidden md:block': index > 0 }"
+            class="series-frame"
             :aria-label="`查看作品 ${work.title}`"
           >
             <ArtPicture
               :name="work.image"
-              :alt="work.title"
-              class="aspect-[304/313] w-full object-cover"
+              class="absolute inset-0 size-full object-cover"
               sizes="(min-width: 768px) 23vw, 88vw"
             />
           </NuxtLink>
         </div>
         <NuxtLink
           :to="collectionPath(item.id)"
-          class="more series-more justify-self-center"
-          :aria-label="`查看系列 ${item.id === 'birds' ? '我家窗前的鳥' : item.name}`"
+          class="more series-more"
+          :aria-label="`查看系列 ${item.name}`"
           >MORE</NuxtLink
         >
       </article>
-    </section>
+    </div>
   </div>
 </template>
 
 <style scoped>
-.artist-profile {
-  display: grid;
+.profile-photo {
+  width: 100%;
+  aspect-ratio: 334 / 213;
+  border-bottom: 1px solid;
+  object-fit: cover;
 }
-.artist-profile > dl {
-  border-top: 0;
+.profile-copy {
+  padding: 23px 15px;
 }
-.artist-social {
+.stats > div {
   display: flex;
+  height: 66px;
   align-items: center;
-  gap: 8px;
+  justify-content: space-between;
+  padding-inline: 23px;
 }
-.artist-social svg {
-  width: 16px;
-  height: 16px;
-  fill: currentColor;
+.stats > div:first-child {
+  height: 64px;
 }
-.artist-social .social-discord {
-  width: 21px;
+.stats > div + div {
+  border-top: 1px solid;
 }
-.artist-social .social-facebook {
-  width: 8px;
+.tabs {
+  display: flex;
+  margin-block: 40px 24px;
 }
-.artist-social .social-twitter {
-  width: 20px;
-}
-.artist-tab {
-  border: 1px solid transparent;
-  border-bottom: 0;
-  padding: 8px 12px;
-  font: 400 2rem/1.25 var(--font-display);
-  color: #808080;
-}
-.artist-tab.active {
-  border-color: var(--color-ink);
-  background: white;
-  box-shadow: 0 1px white;
-  color: var(--color-ink);
-}
-.artist-tab:hover {
-  background: white;
-}
-.series-card::before,
-.series-card::after {
-  position: absolute;
-  top: 0;
-  width: 20px;
-  height: 20px;
-  background: #080808;
+.tabs::after {
+  flex: 1;
+  border-bottom: 1px solid;
   content: "";
 }
-.series-card::before {
-  left: 0;
-  clip-path: polygon(0 0, 100% 0, 0 100%);
+.tab {
+  display: flex;
+  align-items: end;
+  gap: 16px;
+  border: 1px solid transparent;
+  border-bottom-color: var(--color-ink);
+  padding: 15px;
+  color: var(--color-muted);
+  transition: color 300ms ease-out;
 }
-.series-card::after {
-  right: 0;
-  clip-path: polygon(0 0, 100% 0, 100% 100%);
+.tab.active {
+  border-color: var(--color-ink);
+  border-bottom-color: transparent;
+}
+.tab:is(.active, :hover) {
+  color: var(--color-ink);
+}
+.series-card {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  justify-items: center;
+  gap: 24px;
+  padding: 32px 16px;
+}
+/* 白底卡片與兩側黑色折角 */
+.series-card::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border: 1px solid;
+  background:
+    linear-gradient(135deg, var(--color-ink) 50%, transparent 50%) left top /
+      24px 24px no-repeat border-box,
+    linear-gradient(225deg, var(--color-ink) 50%, transparent 50%) right top /
+      24px 24px no-repeat border-box,
+    white;
+  content: "";
+}
+.series-art {
+  width: 100%;
 }
 .series-frame {
   position: relative;
+  display: block;
+  aspect-ratio: 304 / 313;
+}
+.series-frame:not(:first-child) {
+  display: none;
 }
 .series-frame::after {
   position: absolute;
   inset: 0;
   border: 10px solid var(--color-ink);
-  pointer-events: none;
   content: "";
-  transition: border-color 150ms;
+  transition: border-color 300ms ease-out;
 }
 .series-frame:is(:hover, :focus-visible)::after {
   border-color: var(--color-accent);
 }
 .series-more {
-  min-width: 132px;
-}
-@media (max-width: 767px) {
-  .artist-page {
-    padding-bottom: 40px;
-  }
-  .artist-profile:not(.without-stats) .artist-photo {
-    min-height: 0;
-    height: auto;
-    aspect-ratio: 336 / 213;
-  }
-  .artist-profile:not(.without-stats) .artist-bio {
-    padding: 23px 15px 24px;
-  }
-  .artist-bio h1 {
-    font-size: 32px;
-    line-height: 38px;
-  }
-  .artist-address {
-    margin-top: 4px;
-    font-size: 16px;
-    line-height: 24px;
-  }
-  .artist-description {
-    margin-top: 18px;
-    line-height: 24px;
-  }
-  .artist-profile > .artist-stats {
-    grid-template-columns: 1fr;
-    grid-auto-rows: minmax(65.5px, auto);
-    margin-top: 16px;
-    border-top: 1px solid;
-  }
-  .artist-stats > div {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 8px 23px;
-    border-inline: 0;
-  }
-  .artist-stats dd {
-    font-size: 32px;
-  }
-  .artist-stats dd span {
-    font-size: 24px;
-  }
-  .artist-tabs {
-    margin-top: 40px;
-  }
-  .artist-tab {
-    padding: 12px 15px;
-  }
-  .series-card {
-    padding: 31px 15px;
-  }
-  .series-copy > p {
-    margin-top: 16px;
-  }
-  .series-art {
-    margin-top: 11px;
-  }
-  .bird-series .series-frame img {
-    aspect-ratio: 304 / 312;
-  }
+  margin-top: -8px;
 }
 @media (min-width: 768px) {
+  .tabs {
+    margin-block: 81px 40px;
+  }
+  .tab {
+    padding: 15px 23px;
+  }
   .series-card {
+    gap: 48px;
+    padding: 48px 32px 0;
     grid-template-columns: minmax(0, 1fr) auto;
   }
+  .series-card::before {
+    bottom: 48px;
+  }
+  .series-copy {
+    justify-self: start;
+    max-width: 856px;
+  }
   .series-art {
+    display: grid;
+    gap: 8px;
     grid-column: 1 / -1;
     grid-row: 2;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .series-frame,
+  .series-frame:not(:first-child) {
+    display: block;
+    aspect-ratio: 263 / 270;
   }
   .series-more {
+    margin-top: 0;
     align-self: end;
-    justify-self: end;
   }
 }
 @media (min-width: 1024px) {
-  .artist-profile {
-    grid-template-columns: minmax(0, 416fr) minmax(0, 550fr) minmax(0, 330fr);
-    min-height: 236px;
+  .with-stats {
+    grid-template-columns: minmax(0, 966fr) minmax(0, 306fr);
   }
-  .artist-profile > dl {
-    margin-left: 24px;
-    border-top: 1px solid;
+  .profile {
+    display: grid;
+    min-height: 264px;
+    grid-template-columns: minmax(0, 416fr) minmax(0, 550fr);
   }
-  .artist-profile.without-stats {
-    grid-template-columns: minmax(0, 416fr) minmax(0, 880fr);
+  .profile-photo {
+    height: 0;
+    min-height: 100%;
+    border-right: 1px solid;
+    border-bottom: 0;
   }
-  .artist-tab {
-    padding-inline: 24px;
-    font-size: 2.25rem;
+  .profile-copy {
+    padding: 23px 24px;
+  }
+  .tab {
+    padding-inline: 47px;
+  }
+}
+@media (min-width: 1280px) {
+  .series-card {
+    padding-inline: 110px;
   }
 }
 </style>

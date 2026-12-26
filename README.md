@@ -21,8 +21,14 @@ npm run dev
 
 「我家外面的鳥」桌機先顯示六件作品，手機顯示八件。篩選和排序涵蓋全部作品，也可展開查看其餘結果。
 
+首頁的熱門藝術家和作品頁的其餘作品使用 Swiper 輪播，可用滑鼠拖曳、觸控滑動、方向鍵和分頁點操作。作品列表使用 Masonry 排列。手機選單、篩選條件、錢包與出價視窗都有動畫，可用 Esc 或點擊背景關閉，關閉後焦點會回到原本的按鈕。Firefox 和 Safari 的視窗沒有關閉動畫，會直接消失。
+
+桌機的篩選條件勾選後立即套用，手機版在篩選視窗按「確認」才套用。條件會寫入網址，重新整理或分享連結都會保留，舊版連結的篩選參數仍可使用。改過的網址在 `public/_redirects` 轉址。
+
+圖示集中在 `public/images/icons.svg`，圖形取自設計稿使用的 Font Awesome。每件作品的縮圖高度記錄在 `app/data/catalog.ts` 的 `cover`。
+
 市值、出價和錢包連結使用作業示範資料。示範出價保存在使用者的瀏覽器內。系列篩選支援 ETH 和 BNB，BNB 顯示值採固定示範比例 1 ETH = 4 BNB。
 
 ## 部署
 
-GitHub Actions 會驗證推送到 `main` 的提交，以及以 `main` 為目標的 Pull Request。 推送到 `main` 時，Cloudflare Workers Builds 會執行 `npm run verify`，通過後自動部署。
+GitHub Actions 會驗證推送到 `main` 的提交，以及以 `main` 為目標的 Pull Request。推送到 `main` 時，Cloudflare Workers Builds 會執行 `npm run verify`，通過後自動部署。
